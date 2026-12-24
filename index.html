@@ -2633,6 +2633,45 @@ const HP_SEAMS = (() => {
   };
   return L.map(seam => seam.map(p => rot(p, 0.35, 0.95, 0.55)));
 })();
+// 던지는 순간 결과를 미리 정하고, 판정 순간 공이 있어야 할 자리(yT, xT, zT)를 계산한다.
+// 비행 중에 그 자리로 서서히 맞추므로 판정 뒤에 공이 순간이동하지 않는다.
+function hpPlan(vy, x, hx) {
+  const T = HP.T, y = vy * T - HP.G * T * T / 2, down = vy - HP.G * T < 0, dx = Math.abs(x - hx), side = Math.sign(x - hx) || 1;
+  let res;
+  if (!down || y > 1.5) res = 'over';
+  else if (y < 0.75) res = 'short';
+  else if (y > 1.2) res = dx < 0.1 ? 'bank' : 'boardMiss';
+  else if (dx < 0.075) res = 'swish';
+  else if (dx < 0.12) res = 'rimIn';
+  else if (dx < 0.17) res = 'rimOut';
+  else res = 'wide';
+  let yT = y, xT = x, zT = 1;
+  if (res === 'swish') { yT = 1.0; xT = hx; }
+  else if (res === 'rimIn') { yT = 1.05; xT = hx + side * 0.05; }
+  else if (res === 'rimOut') { yT = 1.09; xT = hx + side * 0.12; }
+  else if (res === 'bank') { zT = 1.1; xT = hx + (x - hx) * 0.5; }
+  else if (res === 'boardMiss') { zT = 1.1; }
+  return { res, y, yT, xT, zT, side, vT: vy - HP.G * T + 2 * (yT - y) / T };
+}
+// 중력으로 떨어지다가 바닥(공 반지름 높이)에서 몇 번 튀는 높이
+function hpFall(y0, v0, d, floor = 0.1) {
+  let y = y0, v = v0, t = d; const a = HP.G / 2;
+  for (let k = 0; k < 4; k++) {
+    const tf = (v + Math.sqrt(Math.max(0, v * v + 4 * a * (y - floor)))) / (2 * a);
+    if (t <= tf) return y + v * t - a * t * t;
+    t -= tf; v = -(v - HP.G * tf) * 0.45; y = floor; if (v < 0.35) return floor;
+  }
+  return floor;
+}
+const HP_RATTLE = 0.3; // 림에서 통통 튀는 시간
+// 공이 링(망) 안에 들어간 뒤 흐른 시간. 망 흔들림과 효과에 쓴다.
+function hpNetK(bl, d) {
+  const P = bl.plan;
+  if (P.res === 'swish') return d;
+  if (P.res === 'rimIn') return d - HP_RATTLE;
+  if (P.res === 'bank') return d - bl.db;
+  return -1;
+}
 SOLO.hoops = {
   bestText() { const b = soloBest.get('hoops'); return b == null ? '' : t('bestIs', { v: t('hpScore', { n: b }) }); },
   mount(ctx) {
@@ -2659,7 +2698,11 @@ SOLO.hoops = {
     if (!this.t0) { this.t0 = now; }
     // 미는 속도 → 처음 올라가는 속도, 옆 속도 → 골대 깊이에서의 가로 위치
     const vy = clamp(1.95 + vyN * 0.6, 1.5, 7), x = clamp(vxN * 0.25, -0.6, 0.6);
-    this.balls.push({ t0: now, vy, x, state: 'fly', res: null, tilt: 0.25 - x * 0.9 });
+    const elT = this.t0 ? Math.min(HP.DUR, (now + HP.T * 1000 - this.t0) / 1000) : 0;
+    const plan = hpPlan(vy, x, this.hoopX(elT));
+    let db = 0;
+    if (plan.res === 'bank') { const h = plan.y - 1; db = (-0.3 + Math.sqrt(0.09 + 12 * Math.max(0, h))) / 6; } // 보드에서 림까지 떨어지는 시간
+    this.balls.push({ t0: now, vy, x, state: 'fly', res: null, tilt: 0.25 - x * 0.9, plan, db });
     this.ready = now + 350; this.shots++; SFX.click();
   },
   hoopX(el) { // 시간이 지날수록 골대가 움직여요
@@ -2670,32 +2713,31 @@ SOLO.hoops = {
   elapsed(now) { return this.t0 ? Math.min(HP.DUR, (now - this.t0) / 1000) : 0; },
   judge(bl, now) {
     // 골대 깊이에 닿은 순간의 높이와 가로 위치로 판정
-    const T = HP.T, y = bl.vy * T - HP.G * T * T / 2, down = bl.vy - HP.G * T < 0, dx = Math.abs(bl.x - this.hx);
-    let res;
-    if (!down || y > 1.5) res = 'over';
-    else if (y < 0.75) res = 'short';
-    else if (y > 1.2) res = dx < 0.1 ? 'bank' : 'boardMiss';
-    else if (dx < 0.075) res = 'swish';
-    else if (dx < 0.12) res = 'rimIn';
-    else if (dx < 0.17) res = 'rimOut';
-    else res = 'wide';
+    const res = bl.plan.res, y = bl.plan.y;
     bl.res = res; bl.hy = y; bl.hx = this.hx; bl.tj = now;
     const made = res === 'swish' || res === 'rimIn' || res === 'bank';
-    if (made && !this.ended) {
-      this.streak++; const pts = this.streak >= 3 ? 2 : 1; this.score += pts;
-      this.msg = { txt: (res === 'swish' ? t('hpSwish') : res === 'bank' ? t('hpBank') : t('hpGood')) + (pts > 1 ? ' 🔥+2' : ''), at: now };
-      SFX.win(); if (navigator.vibrate) navigator.vibrate(30);
-    } else if (!made) { this.streak = 0; this.msg = { txt: t(res === 'short' ? 'hpShort' : res === 'over' ? 'hpLong' : 'hpMiss'), at: now, bad: true }; }
+    bl.made = made; // 득점 처리는 공이 링을 통과하는 순간(score())에
+    if (!made) { this.streak = 0; this.msg = { txt: t(res === 'short' ? 'hpShort' : res === 'over' ? 'hpLong' : 'hpMiss'), at: now, bad: true }; }
+    this.render(soloCtx('hoops'));
+  },
+  addScore(bl, now) {
+    bl.scored = true;
+    const res = bl.res; this.streak++; const pts = this.streak >= 3 ? 2 : 1; this.score += pts; bl.pts = pts;
+    this.msg = { txt: (res === 'swish' ? t('hpSwish') : res === 'bank' ? t('hpBank') : t('hpGood')) + (pts > 1 ? ' 🔥+2' : ''), at: now };
+    SFX.win(); if (navigator.vibrate) navigator.vibrate(30);
     this.render(soloCtx('hoops'));
   },
   frame(time) {
     if (this.over) return;
     const now = performance.now(), el = this.elapsed(now);
     if (this.t0) this.hx = this.hoopX(el);
-    for (const bl of this.balls) { const tt = (now - bl.t0) / 1000; if (!bl.res && tt >= HP.T) this.judge(bl, now); }
-    this.balls = this.balls.filter(bl => !bl.res || now - bl.tj < 900);
+    for (const bl of this.balls) {
+      const tt = (now - bl.t0) / 1000; if (!bl.res && tt >= HP.T) this.judge(bl, now);
+      if (bl.made && !bl.scored && hpNetK(bl, tt - HP.T) >= 0) this.addScore(bl, now);
+    }
+    this.balls = this.balls.filter(bl => !bl.res || now - bl.tj < 1300);
     if (this.t0 && el >= HP.DUR && !this.ended) { this.ended = true; this.endAt = now; }
-    if (this.ended && !this.balls.some(bl => !bl.res) && now - this.endAt > 300 && !this.over) {
+    if (this.ended && !this.balls.some(bl => !bl.res || (bl.made && !bl.scored)) && now - this.endAt > 300 && !this.over) {
       this.over = true;
       const isNew = this.score > 0 && soloBest.put('hoops', '', this.score, false);
       soloFinish(t('hpEnd'), t('hpScore', { n: this.score }) + ' · ' + t('hpShots', { n: this.shots }) + (isNew ? ' ' + t('newBest') : ''));
@@ -2732,22 +2774,45 @@ SOLO.hoops = {
     g.fillStyle = '#5c6b80'; g.fillRect(rim.x - 4, by + bh, 8, YF - by - bh);
     g.fillStyle = 'rgba(255,255,255,.95)'; g.strokeStyle = '#2b2118'; g.lineWidth = 3; rr(g, bx, by, bw, bh, 6); g.fill(); g.stroke();
     g.strokeStyle = '#e8412c'; g.lineWidth = 3; g.strokeRect(rim.x - rw * 0.45, by + bh * 0.42, rw * 0.9, bh * 0.42);
-    const net = () => { g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1.5; for (let i = 0; i <= 6; i++) { const f = i / 6; g.beginPath(); g.moveTo(rim.x - rw / 2 + f * rw, rim.y); g.lineTo(rim.x - rw * 0.32 + f * rw * 0.64, rim.y + rw * 0.75); g.stroke(); } for (const k of [0.3, 0.6]) { g.beginPath(); g.moveTo(rim.x - rw / 2 + rw * 0.09 * k * 2, rim.y + rw * 0.75 * k); g.lineTo(rim.x + rw / 2 - rw * 0.09 * k * 2, rim.y + rw * 0.75 * k); g.stroke(); } };
-    const rimBack = () => { g.strokeStyle = '#d4541c'; g.lineWidth = 4; g.beginPath(); g.ellipse(rim.x, rim.y, rw / 2, rh / 2, 0, Math.PI, 0); g.stroke(); };
-    const rimFront = () => { g.strokeStyle = '#ff7a2f'; g.lineWidth = 4.5; g.beginPath(); g.ellipse(rim.x, rim.y, rw / 2, rh / 2, 0, 0, Math.PI); g.stroke(); };
+    // 공이 망을 지나갈 때 망이 늘어나고 흔들림, 림에 맞으면 림이 떨림
+    let pull = 0, sway = 0, shake = 0;
+    for (const bl of this.balls) {
+      if (!bl.res) continue; const d = (now - bl.t0) / 1000 - HP.T, k = hpNetK(bl, d);
+      if (k >= 0 && k < 0.35) pull = Math.max(pull, Math.sin(k / 0.35 * Math.PI));
+      if (k >= 0 && k < 0.9) sway += Math.sin(k * 24) * Math.exp(-k * 5) * 0.5 * (bl.plan.res === 'swish' ? 1.3 : 1);
+      if (bl.plan.res === 'rimIn' && d >= 0 && d < HP_RATTLE) shake += Math.sin(d * 70) * (1 - d / HP_RATTLE) * 2.2;
+      if (bl.plan.res === 'rimOut' && d >= 0 && d < 0.2) shake += Math.sin(d * 80) * (1 - d / 0.2) * 3;
+      if (bl.plan.res === 'bank' && d >= 0 && d < 0.15) shake += Math.sin(d * 90) * (1 - d / 0.15) * 1.5;
+    }
+    const ry = rim.y + shake, NL = rw * 0.75, netLenU = NL / (HS * S1);
+    const net = () => {
+      const len = NL * (1 + 0.32 * pull), bw2 = rw * 0.32 * (1 - 0.12 * pull), sx = sway * rw * 0.22;
+      const pt = (f, k) => { const top = rim.x - rw / 2 + f * rw, bot = rim.x + sx - bw2 + f * 2 * bw2; return [top + (bot - top) * k + (f - 0.5) * rw * 0.35 * pull * Math.sin(Math.PI * k), ry + len * k]; };
+      g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1.5; g.lineJoin = 'round';
+      for (let i = 0; i <= 6; i++) { g.beginPath(); for (let j = 0; j <= 6; j++) { const [x, y] = pt(i / 6, j / 6); j ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+      for (const k of [0.33, 0.66, 1]) { g.beginPath(); for (let i = 0; i <= 12; i++) { const [x, y] = pt(i / 12, k); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+    };
+    const rimBack = () => { g.strokeStyle = '#d4541c'; g.lineWidth = 4; g.beginPath(); g.ellipse(rim.x, ry, rw / 2, rh / 2, 0, Math.PI, 0); g.stroke(); };
+    const rimFront = glow => { if (glow > 0) { g.strokeStyle = `rgba(255,220,80,${glow * 0.8})`; g.lineWidth = 11; g.beginPath(); g.ellipse(rim.x, ry, rw / 2, rh / 2, 0, 0, Math.PI); g.stroke(); } g.strokeStyle = '#ff7a2f'; g.lineWidth = 4.5; g.beginPath(); g.ellipse(rim.x, ry, rw / 2, rh / 2, 0, 0, Math.PI); g.stroke(); };
     rimBack();
-    // 공 위치 계산
+    // 공 위치 (세계 좌표 x, 높이 y, 깊이 z)
     const ballAt = bl => {
-      const tt = (now - bl.t0) / 1000, T = HP.T;
-      if (!bl.res || tt <= T) { const z = Math.min(1, tt / T), y = bl.vy * tt - HP.G * tt * tt / 2; return { ...proj(bl.x * z, y, z), behind: false }; }
-      const d = tt - T;
-      // 판정 뒤 움직임
-      if (bl.res === 'swish' || bl.res === 'rimIn') { const p = proj(bl.hx + (bl.x - bl.hx) * Math.max(0, 1 - d * 6), 1 - d * 2.6, 1); return { ...p, behind: d < 0.25, inNet: d < 0.3 }; }
-      if (bl.res === 'bank') { const yy = bl.hy - d * 3.2; return { ...proj(bl.hx, yy, 1), behind: yy < 1.05 && yy > 0.6 }; }
-      if (bl.res === 'rimOut') { const s = Math.sign(bl.x - bl.hx) || 1; return { ...proj(bl.x + s * d * 0.9, 1 + d * 1.2 - d * d * 6, 1 - d * 0.3), behind: false }; }
-      if (bl.res === 'boardMiss') { return { ...proj(bl.x, bl.hy - d * 3, 1), behind: false }; }
-      if (bl.res === 'over') { const z = 1 + d / T, y = bl.vy * tt - HP.G * tt * tt / 2; return { ...proj(bl.x * z, y, Math.min(z, 1.3)), behind: true, fade: d * 2 }; }
-      const z = 1 + d * 0.5, y = bl.vy * tt - HP.G * tt * tt / 2; return { ...proj(bl.x * Math.min(z, 1.2), Math.max(y, 0), Math.min(z, 1.2)), behind: false }; // short, wide
+      const tt = (now - bl.t0) / 1000, T = HP.T, P = bl.plan;
+      if (!bl.res || tt <= T) { const tc = Math.min(tt, T), u = tc / T; return { x: bl.x * u + (P.xT - bl.x) * u * u, y: bl.vy * tc - HP.G * tc * tc / 2 + (P.yT - P.y) * u * u, z: P.zT * u }; }
+      const d = tt - T, hx = this.hx;
+      if (P.res === 'swish') return { x: hx, y: hpFall(1, Math.min(P.vT, -0.6) * 0.7, d), z: 1, made: true };
+      if (P.res === 'rimIn') {
+        if (d < HP_RATTLE) { const q = d / HP_RATTLE; return { x: hx + P.side * 0.05 * Math.cos(q * Math.PI * 2.5) * (1 - q), y: 1.05 - 0.05 * q + 0.09 * Math.abs(Math.sin(q * Math.PI * 2)) * (1 - q), z: 1, behind: true }; }
+        return { x: hx, y: hpFall(1, -0.5, d - HP_RATTLE), z: 1, made: true };
+      }
+      if (P.res === 'bank') {
+        if (d < bl.db) { const q = d / bl.db; return { x: P.xT + (hx - P.xT) * q, y: P.y - 0.3 * d - 3 * d * d, z: 1.1 - 0.1 * q }; }
+        return { x: hx, y: hpFall(1, (-0.3 - 6 * bl.db) * 0.7, d - bl.db), z: 1, made: true };
+      }
+      if (P.res === 'rimOut') return { x: P.xT + P.side * d * 0.9, y: hpFall(1.09, 1.3, d), z: 1 - d * 0.35 };
+      if (P.res === 'boardMiss') return { x: P.xT, y: hpFall(P.y, 0.2, d), z: 1.1 - d * 0.7 };
+      if (P.res === 'over') { const z = 1 + d / T, y = bl.vy * tt - HP.G * tt * tt / 2; return { x: bl.x * Math.min(z, 1.3), y, z: Math.min(z, 1.3), behind: true, fade: d * 2 }; }
+      const z = Math.min(1 + d * 0.5, 1.2); return { x: bl.x * z, y: hpFall(P.y, bl.vy - HP.G * T, d), z }; // short, wide
     };
     const ballDraw = (p, alpha, spin = 0.35, tilt = 0.25) => {
       const r = W * 0.085 * p.s; g.globalAlpha = alpha;
@@ -2771,11 +2836,37 @@ SOLO.hoops = {
       g.fillStyle = 'rgba(255,255,255,.28)'; g.beginPath(); g.ellipse(p.x - r * 0.38, p.y - r * 0.45, r * 0.28, r * 0.16, -0.6, 0, 7); g.fill();
       g.globalAlpha = 1;
     };
-    const spinOf = bl => 0.35 + (now - bl.t0) / 1000 * HP.SPIN * Math.PI * 2 * (bl.res && bl.res !== 'swish' && bl.res !== 'rimIn' && now > bl.tj ? 0.6 : 1);
-    const pos = this.balls.map(bl => ({ bl, p: ballAt(bl) }));
-    for (const { bl, p } of pos) if (p.behind) ballDraw(p, Math.max(0, 1 - (p.fade || 0)), spinOf(bl), bl.tilt);
-    net(); rimFront();
-    for (const { bl, p } of pos) if (!p.behind) { const fade = bl.res ? Math.max(0, 1 - (now - bl.tj) / 900) : 1; ballDraw(p, fade, spinOf(bl), bl.tilt); }
+    // 회전: 판정 뒤에는 느려지지만 각도가 튀지 않게 이어서 계산
+    const spinOf = bl => { const r = HP.SPIN * Math.PI * 2 / 1000, tj = bl.res ? bl.tj : now; return 0.35 + r * (Math.min(now, tj) - bl.t0) + r * 0.5 * Math.max(0, now - tj); };
+    const pos = this.balls.map(bl => {
+      const w = ballAt(bl), p = proj(w.x, w.y, w.z);
+      // 링 안이나 망 속에 있으면 앞쪽 림과 망 뒤에 그린다
+      const behind = w.behind || (w.z >= 0.93 && w.y < 1.1 && w.y > 1 - netLenU - 0.12);
+      const life = bl.res ? now - bl.tj : 0, fade = w.fade != null ? w.fade : Math.max(0, (life - 750) / 550);
+      return { bl, p, behind, alpha: Math.max(0, 1 - fade) };
+    });
+    for (const { bl, p, behind, alpha } of pos) if (behind) ballDraw(p, alpha, spinOf(bl), bl.tilt);
+    let glow = 0; for (const bl of this.balls) if (bl.pts) { const k = hpNetK(bl, (now - bl.t0) / 1000 - HP.T); if (k >= 0 && k < 0.45) glow = Math.max(glow, 1 - k / 0.45); }
+    net(); rimFront(glow);
+    for (const { bl, p, behind, alpha } of pos) if (!behind) ballDraw(p, alpha, spinOf(bl), bl.tilt);
+    // 득점 효과: 림에서 반짝이 터지고 +1/+2가 떠오름
+    for (const bl of this.balls) {
+      if (!bl.pts) continue; const k = hpNetK(bl, (now - bl.t0) / 1000 - HP.T); if (k < 0 || k > 0.9) continue;
+      const cx = rim.x, cy = ry + rh * 0.2;
+      if (k < 0.55) {
+        const q = k / 0.55;
+        for (let i = 0; i < 12; i++) {
+          const an = i / 12 * Math.PI * 2 + bl.t0 % 1, dist = rw * (0.35 + 0.9 * (1 - (1 - q) * (1 - q))), px = cx + Math.cos(an) * dist, py = cy + Math.sin(an) * dist * 0.6 - q * rw * 0.25;
+          g.globalAlpha = 1 - q; g.fillStyle = i % 3 ? '#ffd43b' : '#ffffff';
+          const sz = rw * 0.07 * (1 - q * 0.5); g.beginPath(); for (let j = 0; j < 8; j++) { const rr2 = j % 2 ? sz * 0.4 : sz, a2 = j / 8 * Math.PI * 2; j ? g.lineTo(px + Math.cos(a2) * rr2, py + Math.sin(a2) * rr2) : g.moveTo(px + rr2, py); } g.fill();
+        }
+        g.globalAlpha = 1;
+      }
+      const q = k / 0.9, ty = ry - rw * 0.1 - q * rw * 0.9;
+      g.globalAlpha = Math.min(1, (1 - q) * 1.6); g.font = 'bold ' + Math.round(rw * (0.42 + 0.12 * Math.sin(Math.min(1, k / 0.15) * Math.PI))) + 'px ' + FDF; g.textAlign = 'center';
+      g.lineWidth = 4; g.strokeStyle = '#2b2118'; g.strokeText('+' + bl.pts, cx + rw * 1.55, ty); g.fillStyle = bl.pts > 1 ? '#ff8a2a' : '#ffd43b'; g.fillText('+' + bl.pts, cx + rw * 1.55, ty);
+      g.globalAlpha = 1;
+    }
     // 다음 공 (아래쪽에서 대기)
     if (!this.ended && !this.over) { const p = proj(0, 0, 0), wait = now < this.ready; ballDraw(p, wait ? 0.35 : 1); if (!this.t0) { g.fillStyle = 'rgba(255,255,255,.85)'; g.font = Math.round(W * 0.05) + 'px ' + FDF; g.textAlign = 'center'; g.fillText('⬆ ' + t('hpStart'), W / 2, p.y - W * 0.16); } }
     // 판정 문구
