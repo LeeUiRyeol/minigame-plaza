@@ -2623,7 +2623,15 @@ const HP_SEAMS = (() => {
   L.push(Array.from({ length: n + 1 }, (_, k) => [0, c(k), s(k)]));
   L.push(Array.from({ length: n + 1 }, (_, k) => [c(k), 0, s(k)]));
   for (const sx of [-1, 1]) L.push(Array.from({ length: n + 1 }, (_, k) => [sx * 0.62, 0.785 * c(k), 0.785 * s(k)]));
-  return L;
+  // 실밥이 회전축(가로축)과 나란하면 돌아도 평행선으로만 보여서, 공을 비스듬히 돌려 놓은 상태에서 회전시킨다.
+  const rot = (p, ax, ay, az) => {
+    let [x, y, z] = p;
+    [y, z] = [y * Math.cos(ax) - z * Math.sin(ax), y * Math.sin(ax) + z * Math.cos(ax)];
+    [x, z] = [x * Math.cos(ay) + z * Math.sin(ay), -x * Math.sin(ay) + z * Math.cos(ay)];
+    [x, y] = [x * Math.cos(az) - y * Math.sin(az), x * Math.sin(az) + y * Math.cos(az)];
+    return [x, y, z];
+  };
+  return L.map(seam => seam.map(p => rot(p, 0.35, 0.95, 0.55)));
 })();
 SOLO.hoops = {
   bestText() { const b = soloBest.get('hoops'); return b == null ? '' : t('bestIs', { v: t('hpScore', { n: b }) }); },
