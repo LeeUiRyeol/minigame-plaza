@@ -2616,7 +2616,15 @@ function soloLevelBar(levels, cur) { return `<div class="soloLv">${levels.map(([
    공을 위로 밀어 던져요. 미는 세기로 높이, 옆으로 민 정도로 방향이 정해져요.
    공은 앞(0)에서 골대 깊이(1)까지 일정한 시간에 날아가고, 그때 높이가 림 높이(1) 근처이고 내려오는 중이면 골인.
    10초가 지나면 골대가 좌우로 움직이고, 20초부터는 더 빨라져요. */
-const HP = { T: 0.8, G: 6, DUR: 30 };
+const HP = { T: 0.8, G: 6, DUR: 30, SPIN: 2.6 }; // SPIN: 초당 회전 수(백스핀)
+// 농구공 실밥: 구 위의 선 네 개 (세로 큰 원, 가로 큰 원, 양옆의 휜 선)
+const HP_SEAMS = (() => {
+  const n = 44, L = [], c = k => Math.cos(k / n * Math.PI * 2), s = k => Math.sin(k / n * Math.PI * 2);
+  L.push(Array.from({ length: n + 1 }, (_, k) => [0, c(k), s(k)]));
+  L.push(Array.from({ length: n + 1 }, (_, k) => [c(k), 0, s(k)]));
+  for (const sx of [-1, 1]) L.push(Array.from({ length: n + 1 }, (_, k) => [sx * 0.62, 0.785 * c(k), 0.785 * s(k)]));
+  return L;
+})();
 SOLO.hoops = {
   bestText() { const b = soloBest.get('hoops'); return b == null ? '' : t('bestIs', { v: t('hpScore', { n: b }) }); },
   mount(ctx) {
@@ -2643,7 +2651,7 @@ SOLO.hoops = {
     if (!this.t0) { this.t0 = now; }
     // 미는 속도 → 처음 올라가는 속도, 옆 속도 → 골대 깊이에서의 가로 위치
     const vy = clamp(1.95 + vyN * 0.6, 1.5, 7), x = clamp(vxN * 0.25, -0.6, 0.6);
-    this.balls.push({ t0: now, vy, x, state: 'fly', res: null });
+    this.balls.push({ t0: now, vy, x, state: 'fly', res: null, tilt: 0.25 - x * 0.9 });
     this.ready = now + 350; this.shots++; SFX.click();
   },
   hoopX(el) { // 시간이 지날수록 골대가 움직여요
@@ -2733,17 +2741,33 @@ SOLO.hoops = {
       if (bl.res === 'over') { const z = 1 + d / T, y = bl.vy * tt - HP.G * tt * tt / 2; return { ...proj(bl.x * z, y, Math.min(z, 1.3)), behind: true, fade: d * 2 }; }
       const z = 1 + d * 0.5, y = bl.vy * tt - HP.G * tt * tt / 2; return { ...proj(bl.x * Math.min(z, 1.2), Math.max(y, 0), Math.min(z, 1.2)), behind: false }; // short, wide
     };
-    const ballDraw = (p, alpha) => {
+    const ballDraw = (p, alpha, spin = 0.35, tilt = 0.25) => {
       const r = W * 0.085 * p.s; g.globalAlpha = alpha;
-      g.fillStyle = '#ff8a2a'; g.strokeStyle = '#2b2118'; g.lineWidth = 2.5; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fill(); g.stroke();
-      g.lineWidth = 1.6; g.beginPath(); g.moveTo(p.x - r, p.y); g.lineTo(p.x + r, p.y); g.moveTo(p.x, p.y - r); g.lineTo(p.x, p.y + r); g.stroke();
-      g.beginPath(); g.arc(p.x - r * 1.25, p.y, r * 0.9, -0.75, 0.75); g.stroke(); g.beginPath(); g.arc(p.x + r * 1.25, p.y, r * 0.9, Math.PI - 0.75, Math.PI + 0.75); g.stroke();
+      const gr = g.createRadialGradient(p.x - r * 0.35, p.y - r * 0.4, r * 0.1, p.x, p.y, r);
+      gr.addColorStop(0, '#ffb067'); gr.addColorStop(0.65, '#f47b20'); gr.addColorStop(1, '#c95a12');
+      g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fill();
+      // 백스핀: x축(가로축) 둘레로 spin만큼 돌리고, 화면 안에서 tilt만큼 기울인다. 앞쪽 반구(z>0)만 그린다.
+      const ca = Math.cos(spin), sa = Math.sin(spin), ct = Math.cos(tilt), st = Math.sin(tilt);
+      g.save(); g.beginPath(); g.arc(p.x, p.y, r - 0.5, 0, 7); g.clip();
+      g.strokeStyle = '#3a1d08'; g.lineWidth = Math.max(1.2, r * 0.07); g.lineCap = 'round';
+      for (const seam of HP_SEAMS) {
+        g.beginPath(); let pen = false;
+        for (const [x, y, z] of seam) {
+          const y1 = y * ca - z * sa, z1 = y * sa + z * ca, sx = x * ct - y1 * st, sy = x * st + y1 * ct;
+          if (z1 > -0.05) { const X = p.x + sx * r, Y = p.y - sy * r; pen ? g.lineTo(X, Y) : g.moveTo(X, Y); pen = true; } else pen = false;
+        }
+        g.stroke();
+      }
+      g.restore();
+      g.strokeStyle = '#2b2118'; g.lineWidth = 2.5; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.28)'; g.beginPath(); g.ellipse(p.x - r * 0.38, p.y - r * 0.45, r * 0.28, r * 0.16, -0.6, 0, 7); g.fill();
       g.globalAlpha = 1;
     };
+    const spinOf = bl => 0.35 + (now - bl.t0) / 1000 * HP.SPIN * Math.PI * 2 * (bl.res && bl.res !== 'swish' && bl.res !== 'rimIn' && now > bl.tj ? 0.6 : 1);
     const pos = this.balls.map(bl => ({ bl, p: ballAt(bl) }));
-    for (const { bl, p } of pos) if (p.behind) ballDraw(p, Math.max(0, 1 - (p.fade || 0)));
+    for (const { bl, p } of pos) if (p.behind) ballDraw(p, Math.max(0, 1 - (p.fade || 0)), spinOf(bl), bl.tilt);
     net(); rimFront();
-    for (const { bl, p } of pos) if (!p.behind) { const fade = bl.res ? Math.max(0, 1 - (now - bl.tj) / 900) : 1; ballDraw(p, fade); }
+    for (const { bl, p } of pos) if (!p.behind) { const fade = bl.res ? Math.max(0, 1 - (now - bl.tj) / 900) : 1; ballDraw(p, fade, spinOf(bl), bl.tilt); }
     // 다음 공 (아래쪽에서 대기)
     if (!this.ended && !this.over) { const p = proj(0, 0, 0), wait = now < this.ready; ballDraw(p, wait ? 0.35 : 1); if (!this.t0) { g.fillStyle = 'rgba(255,255,255,.85)'; g.font = Math.round(W * 0.05) + 'px ' + FDF; g.textAlign = 'center'; g.fillText('⬆ ' + t('hpStart'), W / 2, p.y - W * 0.16); } }
     // 판정 문구
