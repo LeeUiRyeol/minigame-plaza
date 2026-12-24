@@ -17,7 +17,7 @@
 <style>
 :root{--fd:Jua,"Kosugi Maru",system-ui,sans-serif;--fb:"Gowun Dodum","Zen Maru Gothic",system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 html[lang=ja]{--fd:"Kosugi Maru",Jua,"Hiragino Maru Gothic ProN",system-ui,sans-serif;--fb:"Zen Maru Gothic","Gowun Dodum","Hiragino Sans",system-ui,sans-serif}
-:root{--ink:#2b2118;--sun:#ffd43b;--red:#e8412c;--blue:#2a6ff0;--paper:#fffaf0;--muted:#6b5d4f;--grass:#8fd16a;
+:root{--ink:#2b2118;--sun:#ffd43b;--red:#e8412c;--blue:#2a6ff0;--paper:#fffaf0;--muted:#6b5d4f;--grass:#9fb9d6;
  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -40,7 +40,7 @@ label{display:block;font-size:14px;color:var(--muted)}
 .card{background:var(--paper);border:3px solid var(--ink);border-radius:18px;box-shadow:0 5px 0 var(--ink);padding:16px}
 
 /* 로비 */
-#lobby{position:fixed;inset:0;overflow:auto;display:flex;align-items:center;justify-content:center;padding:calc(16px + var(--sat)) 14px calc(16px + var(--sab));background:radial-gradient(circle at 50% 30%,#b6e89a,#8fd16a 60%,#6fb94c)}
+#lobby{position:fixed;inset:0;overflow:auto;display:flex;align-items:center;justify-content:center;padding:calc(16px + var(--sat)) 14px calc(16px + var(--sab));background:radial-gradient(circle,rgba(255,255,255,.9) 1.6px,transparent 2.4px) 0 0/46px 46px,radial-gradient(circle,rgba(255,255,255,.7) 1.2px,transparent 2px) 23px 17px/38px 38px,radial-gradient(circle at 50% 30%,#e8f1fa,#bcd3ea 60%,#9fb9d6)}
 #lobby .card{width:100%;max-width:420px;display:flex;flex-direction:column;gap:12px}
 .logo{text-align:center}
 .logo h1{font-size:40px;letter-spacing:.02em}
@@ -491,8 +491,17 @@ const DECOR = (() => {
   const r = mulberry32(20261213), trees = [], flowers = [];
   const bad = (x, y, m) => zoneAt(x, y) || ZONES.some(z => x > z.x - m && x < z.x + z.w + m && y > z.y - m && y < z.y + z.h + m) || Math.hypot(x - FOUNTAIN.x, y - FOUNTAIN.y) < FOUNTAIN.r + 150 || nearPath(x, y, 60);
   for (let i = 0; i < 400 && trees.length < 32; i++) { const x = 30 + r() * (WW - 60), y = 30 + r() * (WH - 60); if (!bad(x, y, 40)) trees.push({ x, y, s: 0.8 + r() * 0.5 }); }
-  for (let i = 0; i < 120; i++) { const x = r() * WW, y = r() * WH; if (!bad(x, y, 8)) flowers.push({ x, y, c: ['#fff', '#ffd43b', '#ff8fb1'][(r() * 3) | 0] }); }
-  return { trees, flowers };
+  // 겨울: 눈 위의 작은 무늬(눈 결정 반짝임, 가끔 빨간 열매)
+  for (let i = 0; i < 160; i++) { const x = r() * WW, y = r() * WH; if (!bad(x, y, 8)) flowers.push({ x, y, c: r() < 0.12 ? '#e8412c' : r() < 0.5 ? '#cfe0f0' : '#b9cde3' }); }
+  trees.forEach(tr => { tr.lights = r() < 0.35; tr.seed = r() * 10; });
+  const snowmen = [], gifts = [];
+  for (let i = 0; i < 600 && snowmen.length < 9; i++) {
+    const x = 50 + r() * (WW - 100), y = 70 + r() * (WH - 110);
+    if (!bad(x, y, 50) && !trees.some(t => Math.hypot(t.x - x, t.y - y) < 70) && !snowmen.some(s => Math.hypot(s.x - x, s.y - y) < 160)) snowmen.push({ x, y, s: 0.85 + r() * 0.3, scarf: ['#e8412c', '#2a6ff0', '#3fae2c', '#a34ee0'][(r() * 4) | 0], hat: r() < 0.5 });
+  }
+  // 트리 아래 선물 상자 (호수 가장자리 둥글게)
+  for (let i = 0; i < 7; i++) { const a = Math.PI * (0.15 + i * 0.12), d = FOUNTAIN.r + 52; gifts.push({ x: FOUNTAIN.x + Math.cos(a) * d * 1.1, y: FOUNTAIN.y + Math.sin(a) * d * 0.95 + 8, c: ['#e8412c', '#2a6ff0', '#3fae2c', '#ffd43b', '#a34ee0'][i % 5], s: 0.8 + r() * 0.4 }); }
+  return { trees, flowers, snowmen, gifts };
 })();
 function nearPath(x, y, d) {
   for (const z of ZONES) {
@@ -598,33 +607,28 @@ function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w
 function drawWorld(time) {
   const c = cx;
   c.setTransform(DPR, 0, 0, DPR, 0, 0);
-  c.fillStyle = '#6fb94c'; c.fillRect(0, 0, VW, VH);
+  c.fillStyle = '#9fb9d6'; c.fillRect(0, 0, VW, VH);
   c.setTransform(DPR * cam.z, 0, 0, DPR * cam.z, DPR * (VW / 2 - cam.x * cam.z), DPR * (cam.cy - cam.y * cam.z));
-  // 잔디
-  c.fillStyle = '#8fd16a'; rr(c, 0, 0, WW, WH, 30); c.fill();
+  // 눈밭
+  c.fillStyle = '#f4f8fc'; rr(c, 0, 0, WW, WH, 30); c.fill();
   c.lineWidth = 6; c.strokeStyle = '#2b2118'; c.stroke();
-  c.fillStyle = 'rgba(255,255,255,.08)';
+  c.fillStyle = 'rgba(150,180,215,.10)';
   for (let y = 0; y < WH; y += 50) for (let x = (y / 50 % 2) * 50; x < WW; x += 100) c.fillRect(x, y, 50, 50);
-  for (const f of DECOR.flowers) { c.fillStyle = f.c; c.beginPath(); c.arc(f.x, f.y, 3, 0, 7); c.fill(); }
-  // 길
+  for (const f of DECOR.flowers) { c.fillStyle = f.c; c.beginPath(); c.arc(f.x, f.y, f.c === '#e8412c' ? 3.2 : 2.4, 0, 7); c.fill(); }
+  // 길: 눈을 치운 흙길이라 눈밭 위에서 또렷하게 보이게
   c.lineCap = 'round';
   for (const z of ZONES) { const p = zc(z); c.strokeStyle = '#2b2118'; c.lineWidth = 62; line(c, FOUNTAIN.x, FOUNTAIN.y, p.x, p.y); }
-  for (const z of ZONES) { const p = zc(z); c.strokeStyle = '#e9dcc0'; c.lineWidth = 54; line(c, FOUNTAIN.x, FOUNTAIN.y, p.x, p.y); }
+  for (const z of ZONES) { const p = zc(z); c.strokeStyle = '#c99a66'; c.lineWidth = 54; line(c, FOUNTAIN.x, FOUNTAIN.y, p.x, p.y); }
+  for (const z of ZONES) { const p = zc(z); c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 3; c.setLineDash([2, 22]); line(c, FOUNTAIN.x, FOUNTAIN.y, p.x, p.y); c.setLineDash([]); }
   // 구역
   for (const z of ZONES) drawZone(c, z, time);
-  // 분수
-  c.fillStyle = '#e9dcc0'; c.strokeStyle = '#2b2118'; c.lineWidth = 5;
-  c.beginPath(); c.arc(FOUNTAIN.x, FOUNTAIN.y, FOUNTAIN.r + 26, 0, 7); c.fill(); c.stroke();
-  c.fillStyle = '#c9b48f'; c.beginPath(); c.arc(FOUNTAIN.x, FOUNTAIN.y, FOUNTAIN.r, 0, 7); c.fill(); c.stroke();
-  c.fillStyle = '#5bb6ff'; c.beginPath(); c.arc(FOUNTAIN.x, FOUNTAIN.y, FOUNTAIN.r - 12, 0, 7); c.fill();
-  c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 3;
-  for (let i = 0; i < 3; i++) { const r = ((time / 1400 + i / 3) % 1) * (FOUNTAIN.r - 16); c.globalAlpha = 1 - r / (FOUNTAIN.r - 16); c.beginPath(); c.arc(FOUNTAIN.x, FOUNTAIN.y, r, 0, 7); c.stroke(); }
-  c.globalAlpha = 1;
-  c.fillStyle = '#fff'; c.strokeStyle = '#2b2118'; c.lineWidth = 3;
-  c.beginPath(); c.arc(FOUNTAIN.x, FOUNTAIN.y, 14, 0, 7); c.fill(); c.stroke();
+  drawLake(c, time);
   // 아바타 + 나무 (y 순서로)
   const ents = [];
-  for (const tr of DECOR.trees) ents.push({ y: tr.y, f: () => drawTree(c, tr) });
+  for (const tr of DECOR.trees) ents.push({ y: tr.y, f: () => drawTree(c, tr, time) });
+  for (const sm of DECOR.snowmen) ents.push({ y: sm.y, f: () => drawSnowman(c, sm) });
+  for (const gf of DECOR.gifts) ents.push({ y: gf.y, f: () => drawGift(c, gf) });
+  ents.push({ y: FOUNTAIN.y + 20, f: () => drawXmasTree(c, time) });
   for (const p of S.peers.values()) ents.push({ y: p.y, f: () => drawAvatar(c, p, false, time) });
   ents.push({ y: S.me.y, f: () => drawAvatar(c, Object.assign({ name: ME.name, color: ME.color }, S.me), true, time) });
   ents.sort((a, b) => a.y - b.y); for (const e of ents) e.f();
@@ -633,8 +637,9 @@ function drawWorld(time) {
   // 말풍선은 맨 위에
   for (const p of S.peers.values()) drawBubble(c, p, time);
   drawBubble(c, S.me, time);
-  // 조이스틱
+  // 조이스틱 (그 전에 화면 전체에 내리는 눈)
   c.setTransform(DPR, 0, 0, DPR, 0, 0);
+  drawSnowfall(c, time);
   if (joy && joy.drag) {
     c.globalAlpha = 0.5; c.fillStyle = '#fffaf0'; c.strokeStyle = '#2b2118'; c.lineWidth = 3;
     c.beginPath(); c.arc(joy.sx, joy.sy, 50, 0, 7); c.fill(); c.stroke();
@@ -642,12 +647,128 @@ function drawWorld(time) {
   }
 }
 function line(c, x1, y1, x2, y2) { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); }
-function drawTree(c, tr) {
+const LIGHT_COLS = ['#ff5a4f', '#ffd43b', '#4fb3ff', '#7be36a', '#ff8fd0'];
+// 눈 쌓인 전나무 (층마다 위쪽에 눈, 일부는 꼬마전구)
+function pineTiers(c, x, y, s, tiers, col) {
+  const out = [];
+  for (let k = 0; k < tiers; k++) {
+    const w = (34 - k * 8) * s, top = y - (30 + k * 22) * s - 26 * s, base = y - (14 + k * 22) * s;
+    c.fillStyle = col; c.strokeStyle = '#2b2118'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(x, top); c.lineTo(x + w, base); c.quadraticCurveTo(x, base + 7 * s, x - w, base); c.closePath(); c.fill(); c.stroke();
+    // 눈: 꼭대기 쪽 삼각형 + 아래로 처진 물결
+    c.fillStyle = '#fff'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(x, top); c.lineTo(x + w * 0.52, top + (base - top) * 0.52);
+    c.quadraticCurveTo(x + w * 0.3, top + (base - top) * 0.68, x + w * 0.12, top + (base - top) * 0.55);
+    c.quadraticCurveTo(x - w * 0.12, top + (base - top) * 0.72, x - w * 0.3, top + (base - top) * 0.58);
+    c.lineTo(x - w * 0.52, top + (base - top) * 0.52); c.closePath(); c.fill(); c.stroke();
+    out.push({ top, base, w });
+  }
+  return out;
+}
+function drawTree(c, tr, time) {
   const s = tr.s;
-  c.fillStyle = 'rgba(0,0,0,.15)'; c.beginPath(); c.ellipse(tr.x, tr.y + 4, 26 * s, 9 * s, 0, 0, 7); c.fill();
-  c.fillStyle = '#8a5a2b'; c.strokeStyle = '#2b2118'; c.lineWidth = 3; rr(c, tr.x - 6 * s, tr.y - 22 * s, 12 * s, 26 * s, 3); c.fill(); c.stroke();
-  c.fillStyle = '#3f9a3a'; c.beginPath(); c.arc(tr.x, tr.y - 44 * s, 30 * s, 0, 7); c.fill(); c.stroke();
-  c.fillStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.arc(tr.x - 9 * s, tr.y - 54 * s, 11 * s, 0, 7); c.fill();
+  c.fillStyle = 'rgba(60,90,130,.16)'; c.beginPath(); c.ellipse(tr.x, tr.y + 4, 28 * s, 9 * s, 0, 0, 7); c.fill();
+  c.fillStyle = '#8a5a2b'; c.strokeStyle = '#2b2118'; c.lineWidth = 3; rr(c, tr.x - 6 * s, tr.y - 18 * s, 12 * s, 22 * s, 3); c.fill(); c.stroke();
+  const tiers = pineTiers(c, tr.x, tr.y, s, 3, '#2f7a4a');
+  if (tr.lights) for (let k = 0; k < tiers.length; k++) {
+    const T = tiers[k];
+    for (let j = -1; j <= 1; j++) {
+      const on = Math.sin(time / 380 + j * 2 + k * 1.3 + tr.seed) > -0.2;
+      c.fillStyle = on ? LIGHT_COLS[(j + k + 3 + (tr.seed | 0)) % 5] : 'rgba(0,0,0,.25)';
+      c.beginPath(); c.arc(tr.x + j * T.w * 0.55, T.base - 3 * s, 3.4 * s, 0, 7); c.fill();
+    }
+  }
+}
+function drawSnowman(c, sm) {
+  const x = sm.x, y = sm.y, s = sm.s;
+  c.fillStyle = 'rgba(60,90,130,.18)'; c.beginPath(); c.ellipse(x, y + 4, 26 * s, 8 * s, 0, 0, 7); c.fill();
+  c.strokeStyle = '#2b2118'; c.lineWidth = 3;
+  // 나뭇가지 팔
+  c.strokeStyle = '#6b4423'; c.lineWidth = 3.5;
+  line(c, x - 14 * s, y - 40 * s, x - 34 * s, y - 54 * s); line(c, x - 28 * s, y - 50 * s, x - 32 * s, y - 60 * s);
+  line(c, x + 14 * s, y - 40 * s, x + 34 * s, y - 52 * s); line(c, x + 28 * s, y - 49 * s, x + 36 * s, y - 44 * s);
+  c.strokeStyle = '#2b2118'; c.lineWidth = 3; c.fillStyle = '#fff';
+  c.beginPath(); c.arc(x, y - 18 * s, 20 * s, 0, 7); c.fill(); c.stroke();
+  c.beginPath(); c.arc(x, y - 50 * s, 14 * s, 0, 7); c.fill(); c.stroke();
+  // 단추
+  c.fillStyle = '#2b2118'; for (const by of [-24, -14]) { c.beginPath(); c.arc(x, y + by * s, 2.2 * s, 0, 7); c.fill(); }
+  // 목도리
+  c.fillStyle = sm.scarf; rr(c, x - 14 * s, y - 40 * s, 28 * s, 7 * s, 3 * s); c.fill(); c.stroke();
+  rr(c, x + 4 * s, y - 37 * s, 7 * s, 15 * s, 3 * s); c.fill(); c.stroke();
+  // 얼굴: 숯 눈, 당근 코
+  c.fillStyle = '#2b2118'; c.beginPath(); c.arc(x - 5 * s, y - 53 * s, 2.2 * s, 0, 7); c.arc(x + 5 * s, y - 53 * s, 2.2 * s, 0, 7); c.fill();
+  c.fillStyle = '#ff8a2a'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, y - 49 * s); c.lineTo(x + 13 * s, y - 46 * s); c.lineTo(x, y - 45 * s); c.closePath(); c.fill(); c.stroke();
+  c.lineWidth = 3;
+  if (sm.hat) { c.fillStyle = '#2b2b33'; rr(c, x - 13 * s, y - 64 * s, 26 * s, 5 * s, 2 * s); c.fill(); c.stroke(); rr(c, x - 8 * s, y - 80 * s, 16 * s, 17 * s, 3 * s); c.fill(); c.stroke(); c.fillStyle = '#e8412c'; c.fillRect(x - 7 * s, y - 68 * s, 14 * s, 3.5 * s); }
+  else { c.fillStyle = sm.scarf; c.beginPath(); c.moveTo(x - 13 * s, y - 58 * s); c.quadraticCurveTo(x, y - 82 * s, x + 13 * s, y - 58 * s); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x + 2 * s, y - 75 * s, 4 * s, 0, 7); c.fill(); c.stroke(); }
+}
+function drawGift(c, g) {
+  const s = g.s, w = 22 * s, h = 18 * s, x = g.x - w / 2, y = g.y - h;
+  c.fillStyle = 'rgba(60,90,130,.18)'; c.beginPath(); c.ellipse(g.x, g.y + 2, w * 0.65, 5, 0, 0, 7); c.fill();
+  c.fillStyle = g.c; c.strokeStyle = '#2b2118'; c.lineWidth = 2.5; rr(c, x, y, w, h, 3); c.fill(); c.stroke();
+  c.fillStyle = '#fffaf0'; c.fillRect(g.x - 2.5 * s, y + 1, 5 * s, h - 2); c.fillRect(x + 1, y + h * 0.4, w - 2, 4 * s);
+  c.lineWidth = 2; c.beginPath(); c.ellipse(g.x - 5 * s, y - 3 * s, 5 * s, 3.5 * s, -0.5, 0, 7); c.ellipse(g.x + 5 * s, y - 3 * s, 5 * s, 3.5 * s, 0.5, 0, 7); c.fillStyle = '#fffaf0'; c.fill(); c.stroke();
+}
+// 가운데 얼어붙은 호수
+function drawLake(c, time) {
+  const F = FOUNTAIN;
+  c.fillStyle = '#e9eef5'; c.strokeStyle = '#2b2118'; c.lineWidth = 5;
+  c.beginPath(); c.arc(F.x, F.y, F.r + 26, 0, 7); c.fill(); c.stroke();
+  // 둘레 돌 위에 쌓인 눈 덩이
+  c.fillStyle = '#fff'; c.lineWidth = 2;
+  for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; c.beginPath(); c.arc(F.x + Math.cos(a) * (F.r + 13), F.y + Math.sin(a) * (F.r + 13), 9, 0, 7); c.fill(); }
+  c.lineWidth = 5; c.fillStyle = '#bfe3f5'; c.beginPath(); c.arc(F.x, F.y, F.r, 0, 7); c.fill(); c.stroke();
+  // 얼음 금, 스케이트 자국, 반짝임
+  c.save(); c.beginPath(); c.arc(F.x, F.y, F.r - 3, 0, 7); c.clip();
+  c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(F.x - 60, F.y - 30); c.lineTo(F.x - 30, F.y - 18); c.lineTo(F.x - 38, F.y + 6); c.moveTo(F.x - 30, F.y - 18); c.lineTo(F.x - 8, F.y - 30); c.stroke();
+  c.strokeStyle = 'rgba(120,170,210,.55)'; c.lineWidth = 2.5;
+  c.beginPath(); c.ellipse(F.x + 8, F.y + 30, 52, 20, 0.2, 0.3, 4.4); c.stroke();
+  c.beginPath(); c.ellipse(F.x - 6, F.y + 36, 38, 14, -0.15, 1.2, 5.6); c.stroke();
+  const sh = (time / 2600) % 1; c.fillStyle = 'rgba(255,255,255,.35)';
+  c.beginPath(); c.ellipse(F.x - F.r + sh * F.r * 2, F.y - 40, 14, 5, -0.5, 0, 7); c.fill();
+  c.restore();
+  c.strokeStyle = '#2b2118'; c.lineWidth = 5; c.beginPath(); c.arc(F.x, F.y, F.r, 0, 7); c.stroke();
+}
+// 호수 가운데 큰 크리스마스 트리 (별, 장식 방울, 깜빡이는 전구)
+function drawXmasTree(c, time) {
+  const x = FOUNTAIN.x, y = FOUNTAIN.y + 20, s = 1.7;
+  c.fillStyle = 'rgba(60,90,130,.22)'; c.beginPath(); c.ellipse(x, y + 4, 46, 12, 0, 0, 7); c.fill();
+  c.fillStyle = '#8a5a2b'; c.strokeStyle = '#2b2118'; c.lineWidth = 3; rr(c, x - 9, y - 22, 18, 26, 4); c.fill(); c.stroke();
+  const tiers = pineTiers(c, x, y, s, 4, '#24724a');
+  // 반짝이 줄
+  c.strokeStyle = '#ffd43b'; c.lineWidth = 3;
+  for (const T of tiers) { c.beginPath(); c.moveTo(x - T.w * 0.78, T.base - 6); c.quadraticCurveTo(x, T.base + 4, x + T.w * 0.78, T.base - 12); c.stroke(); }
+  // 장식 방울과 전구
+  tiers.forEach((T, k) => {
+    const n = 5 - k;
+    for (let j = 0; j < n; j++) {
+      const f = n === 1 ? 0.5 : j / (n - 1), bx = x + (f - 0.5) * T.w * 1.5, by = T.base - 10 - Math.abs(f - 0.5) * 6;
+      const col = LIGHT_COLS[(j + k * 2) % 5], on = Math.sin(time / 300 + j * 1.7 + k) > -0.3;
+      c.fillStyle = on ? col : 'rgba(0,0,0,.25)'; c.strokeStyle = '#2b2118'; c.lineWidth = 1.5;
+      c.beginPath(); c.arc(bx, by, 4.5, 0, 7); c.fill(); c.stroke();
+      if (on) { c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(bx - 1.3, by - 1.3, 1.4, 0, 7); c.fill(); }
+    }
+  });
+  // 꼭대기 별
+  const top = tiers[tiers.length - 1].top, tw = 1 + Math.sin(time / 260) * 0.08;
+  c.save(); c.translate(x, top - 4); c.scale(tw, tw);
+  c.fillStyle = 'rgba(255,224,90,.35)'; c.beginPath(); c.arc(0, 0, 22, 0, 7); c.fill();
+  c.fillStyle = '#ffd43b'; c.strokeStyle = '#2b2118'; c.lineWidth = 2.5; c.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 6 : 14; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+  c.closePath(); c.fill(); c.stroke(); c.restore();
+}
+// 화면 전체에 내리는 눈 (카메라가 움직이면 살짝 따라 흘러 보이게)
+function drawSnowfall(c, time) {
+  const n = Math.min(110, Math.round(VW * VH / 6500)), t = time / 1000;
+  c.fillStyle = 'rgba(255,255,255,.9)';
+  for (let i = 0; i < n; i++) {
+    const a = (i * 0.6180339887) % 1, b = (i * 0.7548776662) % 1, sz = 1.4 + ((i * 7) % 5) * 0.55, sp = 22 + sz * 14;
+    const y = ((b * (VH + 40) + t * sp - cam.y * cam.z * 0.25) % (VH + 40) + VH + 40) % (VH + 40) - 20;
+    const x = ((a * (VW + 40) + Math.sin(t * 0.8 + i) * 18 - cam.x * cam.z * 0.25) % (VW + 40) + VW + 40) % (VW + 40) - 20;
+    c.globalAlpha = 0.55 + (sz - 1.4) * 0.2; c.beginPath(); c.arc(x, y, sz, 0, 7); c.fill();
+  }
+  c.globalAlpha = 1;
 }
 function drawZone(c, z, time) {
   const tb = S.tables.get(z.id), here = S.zone === z.id;
