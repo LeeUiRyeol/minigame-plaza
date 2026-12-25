@@ -709,7 +709,11 @@ function updateMe(dt) {
   let vx = kx + inp.jx, vy = ky + inp.jy;
   if (!vx && !vy && inp.target) {
     const dx = inp.target.x - me.x, dy = inp.target.y - me.y, d = Math.hypot(dx, dy);
-    if (d < 6) inp.target = null; else { vx = dx / d; vy = dy / d; if (d < SPEED * dt) { vx *= d / (SPEED * dt); vy *= d / (SPEED * dt); } }
+    if (d < 6) inp.target = null;
+    else {
+      const st = steerAroundLake(me, inp.target);
+      vx = st.x; vy = st.y; if (d < SPEED * dt) { vx *= d / (SPEED * dt); vy *= d / (SPEED * dt); }
+    }
   }
   const m = Math.hypot(vx, vy); if (m > 1) { vx /= m; vy /= m; }
   me.mv = m > 0.05;
@@ -717,7 +721,7 @@ function updateMe(dt) {
     me.x = clamp(me.x + vx * SPEED * dt, AV_R, WW - AV_R); me.y = clamp(me.y + vy * SPEED * dt, AV_R, WH - AV_R);
     if (Math.abs(vx) > 0.1) me.dir = vx < 0 ? -1 : 1;
     const fx = me.x - FOUNTAIN.x, fy = me.y - FOUNTAIN.y, fd = Math.hypot(fx, fy), rr = FOUNTAIN.r + AV_R;
-    if (fd < rr) { me.x = FOUNTAIN.x + fx / (fd || 1) * rr; me.y = FOUNTAIN.y + fy / (fd || 1) * rr; if (inp.target) inp.target = null; }
+    if (fd < rr) { me.x = FOUNTAIN.x + fx / (fd || 1) * rr; me.y = FOUNTAIN.y + fy / (fd || 1) * rr; } // 밀어내기만 하고 목표는 유지 (호수를 따라 미끄러짐)
   }
   const z = zoneAt(me.x, me.y), zid = z ? z.id : nearMapBoard(me.x, me.y) ? 'map' : null;
   if (zid !== S.zone) { S.zone = zid; renderZonePanel(); }
@@ -725,6 +729,33 @@ function updateMe(dt) {
   const now = performance.now(), last = S.lastSent;
   const changed = !last || Math.abs(last.x - me.x) > 0.5 || Math.abs(last.y - me.y) > 0.5;
   if ((changed && now - S.lastSend > 125) || now - S.lastSend > 3000) sendPos();
+}
+// 목표까지 곧장 가면 호수를 지나갈 때: 호수에 닿는 접선 방향으로 걸어서 빙 돌아가요.
+const LAKE_R = () => FOUNTAIN.r + AV_R + 6;
+function steerAroundLake(me, tg) {
+  const cx = FOUNTAIN.x, cy = FOUNTAIN.y, R = LAKE_R();
+  // 호수 안을 눌렀으면 가장 가까운 호숫가로
+  const tx0 = tg.x - cx, ty0 = tg.y - cy, td = Math.hypot(tx0, ty0);
+  if (td < R) { // 정가운데를 눌렀으면 내 쪽 호숫가로
+    let ux0 = tx0 / td, uy0 = ty0 / td; if (!(td > 1)) { const ml = Math.hypot(me.x - cx, me.y - cy) || 1; ux0 = (me.x - cx) / ml; uy0 = (me.y - cy) / ml; }
+    tg.x = cx + ux0 * (R + 2); tg.y = cy + uy0 * (R + 2);
+  }
+  const dx = tg.x - me.x, dy = tg.y - me.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+  // 선분(나→목표)에서 호수 중심까지 가장 가까운 거리
+  const s = clamp(((cx - me.x) * ux + (cy - me.y) * uy), 0, L), px = me.x + ux * s - cx, py = me.y + uy * s - cy;
+  if (Math.hypot(px, py) >= R - 0.5) return { x: ux, y: uy };
+  const mx = me.x - cx, my = me.y - cy, md = Math.hypot(mx, my) || 1;
+  // 목표 쪽으로 도는 방향(시계/반시계) 고르기
+  const side = (mx * dy - my * dx) > 0 ? 1 : -1;
+  if (md > R + 2) { // 아직 멀면 호수에 스치는 접점으로 향함
+    const a = Math.acos(clamp(R / md, -1, 1)), th = Math.atan2(my, mx) + side * a;
+    const qx = cx + Math.cos(th) * R - me.x, qy = cy + Math.sin(th) * R - me.y, ql = Math.hypot(qx, qy) || 1;
+    return { x: qx / ql, y: qy / ql };
+  }
+  // 호숫가에 붙어 있으면 둘레를 따라 걸음 (살짝 바깥으로)
+  const tx = -my / md * side, ty = mx / md * side;
+  const out = (R + 2 - md) * 0.15, vx = tx + mx / md * out, vy = ty + my / md * out, vl = Math.hypot(vx, vy) || 1;
+  return { x: vx / vl, y: vy / vl };
 }
 function sendPos() {
   const me = S.me; S.lastSend = performance.now(); S.lastSent = { x: me.x, y: me.y };
