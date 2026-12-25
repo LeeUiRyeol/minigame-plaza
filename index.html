@@ -173,11 +173,28 @@ label{display:block;font-size:14px;color:var(--muted)}
 
 #mapView{position:fixed;inset:0;z-index:40;background:rgba(20,30,50,.55);display:flex;align-items:center;justify-content:center;padding:10px}
 #mapView[hidden]{display:none}
-.mapCard{width:min(780px,100%);height:min(860px,100%);display:flex;flex-direction:column;gap:6px;padding:10px 12px}
+.mapCard{width:min(780px,100%);max-height:100%;display:flex;flex-direction:column;gap:8px;padding:10px 12px}
 .mapHead{display:flex;align-items:center;justify-content:space-between}
-.mapHead button{width:40px;height:40px;padding:0;border-radius:50%;font-size:18px}
-.mapBody{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
-.mapBody canvas{display:block;cursor:pointer}
+.mapHead button{width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;font-size:18px}
+.mapBody{flex:1;min-height:0;overflow:auto;display:grid;gap:10px;align-content:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));grid-auto-rows:max-content;padding:4px 2px 6px;-webkit-overflow-scrolling:touch}
+.mapLake{grid-column:1/-1;display:flex;align-items:center;gap:10px;background:#e3f2fb;border:2px solid var(--ink);border-radius:14px;padding:6px 12px}
+.mapLake.here{outline:4px solid var(--sun)}
+.mapLake .ic{font-size:30px;line-height:1}.mapLake div{flex:1;display:flex;flex-direction:column;min-width:0}.mapLake b{font:17px var(--fd);font-weight:400}.mapLake small{font-size:13px;color:var(--muted)}
+.mapCnt{font:15px var(--fd)}
+.mapSec{background:#fff;border:2px solid var(--ink);border-radius:16px}
+.mapSecH{display:flex;align-items:center;gap:8px;border-radius:14px 14px 0 0;background:var(--dc);color:#fff;padding:6px 12px;font:17px var(--fd);border-bottom:2px solid var(--ink)}
+.mapSecH small{font-size:13px;opacity:.95;flex:1}
+.mapSecH em{font-style:normal;background:var(--sun);color:var(--ink);border:2px solid var(--ink);border-radius:10px;padding:0 6px;font-size:13px}
+.mapGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;padding:10px 9px 12px}
+.mapTile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:96px;height:auto;padding:8px 4px;border-radius:14px;border-width:2px;box-shadow:0 3px 0 var(--ink)}
+.mapTile .ic{font-size:28px;line-height:1}
+.mapTile .nm{font:14px/1.15 var(--fd);text-align:center;max-width:100%;overflow-wrap:anywhere}
+html[lang=ja] .mapTile .nm{word-break:normal;font-size:13px}
+.mapTile .st{font:11px/1.5 var(--fd);background:rgba(255,255,255,.8);border:1.5px solid var(--ink);border-radius:9px;padding:0 6px;white-space:nowrap}
+.mapTile .st.play{background:var(--red);color:#fff}.mapTile .st.wait{background:var(--sun)}
+.mapTile .ppl{display:flex;gap:2px;align-items:center;font:11px var(--fd)}.mapTile .ppl i{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--ink)}.mapTile .ppl i.me{box-shadow:0 0 0 2px var(--sun)}
+.mapTile.here{outline:4px solid var(--sun);outline-offset:1px}
+.mapTile em{position:absolute;top:-10px;right:-5px;font:12px/1.4 var(--fd);font-style:normal;background:var(--sun);border:2px solid var(--ink);border-radius:10px;padding:0 5px}
 .mapCard .desc{margin:0;text-align:center}
 .pk{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px;min-height:0;width:100%}
 .pk .canvasWrap{width:100%}
@@ -241,7 +258,7 @@ label{display:block;font-size:14px;color:var(--muted)}
 </div>
 
 <div id="zonePanel" class="card" hidden></div>
-<div id="mapView" hidden><div class="mapCard card"><div class="mapHead"><h3>🗺️ <span data-i18n="mapTitle">광장 지도</span></h3><button id="mapClose" aria-label="close">✕</button></div><div class="mapBody"><canvas id="mapCv"></canvas></div><p class="desc" data-i18n="mapHint">게임을 누르면 그곳으로 걸어가요.</p></div></div>
+<div id="mapView" hidden><div class="mapCard card"><div class="mapHead"><h3>🗺️ <span data-i18n="mapTitle">광장 지도</span></h3><button id="mapClose" aria-label="close">✕</button></div><div class="mapBody" id="mapList"></div><p class="desc" data-i18n="mapHint">게임을 누르면 그곳으로 걸어가요.</p></div></div>
 
 <div id="chatBar" hidden>
   <div id="emotes"><button data-e="👋">👋</button><button data-e="😂">😂</button><button data-e="👍">👍</button><button data-e="❤️">❤️</button></div>
@@ -458,7 +475,7 @@ const I18N = {
     udSet: '내 비밀 숫자를 정해요 (1~100)', udWaitSet: '상대가 숫자를 정하는 중…', udWatchSet: '두 사람이 비밀 숫자를 정하는 중…', udMyNum: '내 비밀 숫자', udGuess: '상대 숫자를 맞혀 보세요!', udOppGuess: '{n} 님이 맞히는 중…',
     udMyRange: '내가 찾는 범위', udOppRange: '{n} 님이 찾는 범위', udUp: '업', udDown: '다운', udHit: '정답!', udPass: '시간 초과', udRange: '1~100 사이 숫자를 입력해요',
     r_alk: '상대 돌을 모두 떨어뜨렸어요.', r_akDraw: '두 사람 돌이 동시에 모두 떨어졌어요.', r_pk: '승부차기에서 이겼어요.', r_updown: '상대 숫자를 먼저 맞혔어요.',
-    mapTitle: '광장 지도', mapDesc: '어느 게임이 어디 있는지 볼 수 있어요. 지도에서 게임을 누르면 그쪽으로 걸어가요.', mapOpen: '지도 보기', mapHint: '게임을 누르면 그곳으로 걸어가요.', mapMe: '나', mapTap: '🗺️ 광장 지도', mapGo: '{n}(으)로 가는 중…',
+    mapTitle: '광장 지도', mapDesc: '어느 게임이 어디 있는지 볼 수 있어요. 지도에서 게임을 누르면 그쪽으로 걸어가요.', mapOpen: '지도 보기', mapHint: '게임을 누르면 그곳으로 걸어가요.', mapMe: '나', mapTap: '🗺️ 광장 지도', mapGo: '{n}(으)로 가는 중…', mapLake: '가운데 호수 (트리)', mapMeAt: '나: {n}에 있어요', mapMeLake: '나: 호수 근처에 있어요', mapMeRoad: '나: 길 위에 있어요', mapDirSolo: '호수에서 ↖ 왼쪽 위', mapDirDuo: '호수에서 ↗ 오른쪽 위', mapDirMulti: '호수에서 ↓ 아래쪽',
     r_goal: '반대편 끝에 먼저 도착했어요.', r_tiles: '숨긴 타일이 마지막까지 남았어요.',
     g_reversi: '리버시', g_acchi: '참참참', g_memory: '같은 그림 찾기', g_hide: '숨바꼭질',
     d_reversi: '상대 돌을 내 돌 사이에 끼우면 뒤집혀요. 끝났을 때 돌이 많은 쪽이 승리.',
@@ -522,7 +539,7 @@ const I18N = {
     udSet: '自分の秘密の数を決めよう (1〜100)', udWaitSet: '相手が数を決めています…', udWatchSet: '2人が秘密の数を決めています…', udMyNum: '自分の秘密の数', udGuess: '相手の数を当てよう!', udOppGuess: '{n} さんが当てています…',
     udMyRange: '自分が探す範囲', udOppRange: '{n} さんが探す範囲', udUp: 'アップ', udDown: 'ダウン', udHit: '正解!', udPass: '時間切れ', udRange: '1〜100の数を入力してね',
     r_alk: '相手の石を全部落としました。', r_akDraw: '2人の石が同時に全部落ちました。', r_pk: 'PK戦に勝ちました。', r_updown: '先に相手の数を当てました。',
-    mapTitle: '広場マップ', mapDesc: 'どのゲームがどこにあるか見られます。マップでゲームを押すとそこへ歩いていきます。', mapOpen: 'マップを見る', mapHint: 'ゲームを押すとそこへ歩いていきます。', mapMe: '自分', mapTap: '🗺️ 広場マップ', mapGo: '{n}へ移動中…',
+    mapTitle: '広場マップ', mapDesc: 'どのゲームがどこにあるか見られます。マップでゲームを押すとそこへ歩いていきます。', mapOpen: 'マップを見る', mapHint: 'ゲームを押すとそこへ歩いていきます。', mapMe: '自分', mapTap: '🗺️ 広場マップ', mapGo: '{n}へ移動中…', mapLake: '真ん中の湖 (ツリー)', mapMeAt: '自分: {n}にいます', mapMeLake: '自分: 湖の近くにいます', mapMeRoad: '自分: 道の上にいます', mapDirSolo: '湖から ↖ 左上', mapDirDuo: '湖から ↗ 右上', mapDirMulti: '湖から ↓ 下',
     r_goal: '先に反対側に着きました。', r_tiles: '最後まで伏せたタイルが残りました。',
     g_reversi: 'リバーシ', g_acchi: 'あっち向いてホイ', g_memory: '神経衰弱', g_hide: 'かくれんぼ',
     d_reversi: '相手の石を自分の石ではさむと裏返ります。終わったときに石が多いほうの勝ち。',
@@ -847,7 +864,7 @@ function drawGift(c, g) {
 }
 // 가운데 얼어붙은 호수
 /* ---------- 광장 안내 지도 ---------- */
-// 지도 한 장 그리기: (ox, oy)에 가로 w 크기로. big이면 이름·상태·사람 위치까지.
+// 지도판에 그리는 작은 지도: (ox, oy)에 가로 w 크기로.
 function drawPlazaMap(c, ox, oy, w, big, time) {
   const k = w / WW, X = x => ox + x * k, Y = y => oy + y * k;
   c.fillStyle = '#f4f8fc'; c.strokeStyle = '#2b2118'; c.lineWidth = big ? 4 : 1.5; rr(c, ox, oy, w, WH * k, big ? 16 : 3); c.fill(); c.stroke();
@@ -856,38 +873,9 @@ function drawPlazaMap(c, ox, oy, w, big, time) {
   for (const p of PATHS) { c.strokeStyle = '#c99a66'; c.lineWidth = Math.max(1.5, 54 * k); line(c, X(p[0]), Y(p[1]), X(p[2]), Y(p[3])); }
   c.fillStyle = '#bfe3f5'; c.strokeStyle = '#2b2118'; c.lineWidth = big ? 2.5 : 1; c.beginPath(); c.arc(X(FOUNTAIN.x), Y(FOUNTAIN.y), (FOUNTAIN.r + 20) * k, 0, 7); c.fill(); c.stroke();
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  if (big) { c.font = Math.round(FOUNTAIN.r * 1.3 * k) + 'px ' + FDF; c.fillText('🎄', X(FOUNTAIN.x), Y(FOUNTAIN.y)); }
   for (const z of ZONES) {
     c.fillStyle = z.rug; c.strokeStyle = '#2b2118'; c.lineWidth = big ? 2.5 : 1; rr(c, X(z.x), Y(z.y), z.w * k, z.h * k, big ? 10 : 2); c.fill(); c.stroke();
-    if (!big) continue;
-    const p = zc(z), fs = Math.min(z.w * k * 0.34, z.h * k * 0.3);
-    c.font = Math.round(fs) + 'px ' + FDF; c.fillStyle = '#2b2118'; c.fillText(z.icon, X(p.x), Y(p.y) - fs * 0.45);
-    const label = t('g_' + z.id); let f2 = Math.max(9, Math.round(fs * 0.48)); c.font = f2 + 'px ' + FDF;
-    const mw = z.w * k - 6; if (c.measureText(label).width > mw) { f2 = Math.max(8, Math.floor(f2 * mw / c.measureText(label).width)); c.font = f2 + 'px ' + FDF; }
-    c.fillText(label, X(p.x), Y(p.y) + fs * 0.42, mw);
-    const tb = S.tables.get(z.id);
-    if (!z.solo && tb && tb.seats.length) {
-      const play = tb.phase === 'play', txt = play ? t('zPlaying') : t('zWaiting', { n: tb.seats.length, m: GAMES[z.id].max });
-      c.font = Math.max(8, Math.round(f2 * 0.85)) + 'px ' + FDF; const tw = c.measureText(txt).width + 10, th = f2 * 1.3;
-      c.fillStyle = play ? '#e8412c' : '#ffd43b'; c.lineWidth = 1.5; rr(c, X(p.x) - tw / 2, Y(z.y + z.h) - th - 3, tw, th, th / 2); c.fill(); c.stroke();
-      c.fillStyle = play ? '#fff' : '#2b2118'; c.fillText(txt, X(p.x), Y(z.y + z.h) - th / 2 - 3);
-    }
   }
-  if (!big) return;
-  for (const d of DISTRICTS) {
-    const label = d.icon + ' ' + t('dist_' + d.id), cxm = X(d.sx + (d.sx < 1000 ? -60 : 60)), cym = Y(d.sy + (d.sy < 1000 ? -10 : 10));
-    c.font = Math.round(w * 0.032) + 'px ' + FDF; const tw = c.measureText(label).width + 16, th = w * 0.05;
-    c.fillStyle = d.col; c.strokeStyle = '#2b2118'; c.lineWidth = 2; rr(c, cxm - tw / 2, cym - th / 2, tw, th, th / 2); c.fill(); c.stroke();
-    c.fillStyle = '#fff'; c.fillText(label, cxm, cym + 1);
-  }
-  // 지도판 위치, 다른 사람, 나
-  c.font = Math.round(w * 0.035) + 'px ' + FDF; c.fillText('🗺️', X(MAPBOARD.x), Y(MAPBOARD.y - 40));
-  for (const p of S.peers.values()) { c.fillStyle = p.color || '#999'; c.strokeStyle = '#2b2118'; c.lineWidth = 1.5; c.beginPath(); c.arc(X(p.x), Y(p.y), Math.max(4, w * 0.011), 0, 7); c.fill(); c.stroke(); }
-  const mx = X(S.me.x), my = Y(S.me.y), pr = Math.max(5, w * 0.014);
-  c.strokeStyle = '#ffd43b'; c.lineWidth = 3; c.beginPath(); c.arc(mx, my, pr + 4 + Math.sin(time / 200) * 2, 0, 7); c.stroke();
-  c.fillStyle = ME.color || '#999'; c.strokeStyle = '#2b2118'; c.lineWidth = 2; c.beginPath(); c.arc(mx, my, pr, 0, 7); c.fill(); c.stroke();
-  c.font = Math.round(w * 0.03) + 'px ' + FDF; const mt = t('mapMe'), mtw = c.measureText(mt).width + 12;
-  c.fillStyle = '#fffaf0'; rr(c, mx - mtw / 2, my - pr - w * 0.05, mtw, w * 0.036, 6); c.fill(); c.stroke(); c.fillStyle = '#2b2118'; c.fillText(mt, mx, my - pr - w * 0.032);
 }
 // 세계에 서 있는 지도판 (기둥 둘 + 나무 테두리 + 작은 지도)
 function drawMapBoard(c, time) {
@@ -909,28 +897,46 @@ function drawMapBoard(c, time) {
     c.fillStyle = '#2b2118'; c.fillText(txt, B.x, by + 1);
   }
 }
+// 큰 지도: 휴대폰 세로 화면에 맞춘 안내도. 호수 → 1인용(왼쪽 위) → 2인용(오른쪽 위) → 다인용(아래) 순서로 큰 칸을 보여 줘요.
+const MAP_DIRS = { solo: 'mapDirSolo', duo: 'mapDirDuo', multi: 'mapDirMulti' };
+let mapSig = '', mapAt = 0;
+const districtOf = (x, y) => { const d = DISTRICTS.find(d => x >= d.x && x <= d.x + d.w && y >= d.y && y <= d.y + d.h); return d ? d.id : null; };
+const zoneGroup = z => z.solo ? 'solo' : districtOf(zc(z).x, zc(z).y);
 function openMap() {
   if (S.screen !== 'plaza' || S.view) return;
-  S.input.target = null; $('#mapView').hidden = false; SFX.click(); drawMapView(performance.now());
+  S.input.target = null; mapSig = ''; renderMapList(); $('#mapView').hidden = false; $('#mapList').scrollTop = 0; SFX.click();
 }
 function closeMap() { $('#mapView').hidden = true; }
-function mapLayout() {
-  const cvm = $('#mapCv'), wrap = cvm.parentElement, s = Math.floor(Math.min(wrap.clientWidth - 16, wrap.clientHeight - 16, 760));
-  return { cvm, s };
-}
-function drawMapView(time) {
-  const { cvm, s } = mapLayout(); if (s < 80) return;
-  const dpr = Math.min(2, devicePixelRatio || 1);
-  if (cvm.width !== Math.round(s * dpr)) { cvm.style.width = cvm.style.height = s + 'px'; cvm.width = cvm.height = Math.round(s * dpr); }
-  const c = cvm.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, s, s);
-  drawPlazaMap(c, 2, 2, s - 4, true, time);
+function renderMapList() {
+  mapAt = performance.now();
+  const people = [{ me: true, x: S.me.x, y: S.me.y, color: ME.color, name: ME.name }, ...[...S.peers.values()].map(p => ({ x: p.x, y: p.y, color: p.color, name: p.name }))];
+  const myZone = zoneAt(S.me.x, S.me.y), myDist = districtOf(S.me.x, S.me.y), nearLake = Math.hypot(S.me.x - FOUNTAIN.x, S.me.y - FOUNTAIN.y) < 280;
+  const where = myZone ? t('mapMeAt', { n: t('g_' + myZone.id) }) : nearLake ? t('mapMeLake') : myDist ? t('mapMeAt', { n: t('dist_' + myDist) }) : t('mapMeRoad');
+  let h = `<div class="mapLake${!myZone && nearLake ? ' here' : ''}"><span class="ic">🎄</span><div><b>${esc(t('mapLake'))}</b><small>📍 ${esc(where)}</small></div><span class="mapCnt">👥 ${people.length}</span></div>`;
+  for (const g of ['solo', 'duo', 'multi']) {
+    const d = DISTRICTS.find(d => d.id === g), zs = ZONES.filter(z => zoneGroup(z) === g).sort((a, b) => a.y - b.y || a.x - b.x);
+    const here = !myZone && !nearLake && myDist === g;
+    h += `<section class="mapSec" style="--dc:${d.col}"><div class="mapSecH"><span>${d.icon} ${esc(t('dist_' + g))}</span><small>${esc(t(MAP_DIRS[g]))}</small>${here ? `<em>📍 ${esc(t('mapMe'))}</em>` : ''}</div><div class="mapGrid">`;
+    for (const z of zs) {
+      const tb = S.tables.get(z.id), G = GAMES[z.id], ppl = people.filter(p => { const q = zoneAt(p.x, p.y); return q && q.id === z.id; });
+      let st = '', cls = '';
+      if (z.solo) { const bt = soloBestText(z.id); st = bt ? '🏆 ' + bt.replace(/^[^:：]*[:：]\s*/, '') : t('playersN', { n: 1 }); }
+      else if (tb && tb.seats.length) { const play = tb.phase === 'play' && tb.st && !tb.st.over; st = play ? t('zPlaying') : t('zWaiting', { n: tb.seats.length, m: G.max }); cls = play ? 'play' : 'wait'; }
+      else st = G.min === G.max ? t('playersN', { n: G.min }) : t('players', { a: G.min, b: G.max });
+      const mine = myZone && myZone.id === z.id;
+      h += `<button class="mapTile${mine ? ' here' : ''}" data-z="${z.id}" style="background:${z.rug}"><span class="ic">${z.icon}</span><span class="nm">${esc(t('g_' + z.id))}</span><span class="st ${cls}">${esc(st)}</span>`
+        + (ppl.length ? `<span class="ppl">${ppl.slice(0, 6).map(p => `<i class="${p.me ? 'me' : ''}" style="background:${esc(p.color || '#999')}"></i>`).join('')}${ppl.length > 6 ? '+' : ''}</span>` : '')
+        + (mine ? `<em>📍 ${esc(t('mapMe'))}</em>` : '') + `</button>`;
+    }
+    h += `</div></section>`;
+  }
+  if (h !== mapSig) { mapSig = h; $('#mapList').innerHTML = h; }
 }
 $('#mapClose').onclick = closeMap;
 $('#mapView').addEventListener('click', e => { if (e.target.id === 'mapView') closeMap(); });
-$('#mapCv').addEventListener('click', e => {
-  const r = e.currentTarget.getBoundingClientRect(), k = (r.width - 4) / WW, wx = (e.clientX - r.left - 2) / k, wy = (e.clientY - r.top - 2) / k;
-  const z = ZONES.find(z => wx >= z.x - 20 && wx <= z.x + z.w + 20 && wy >= z.y - 20 && wy <= z.y + z.h + 20);
-  if (!z) return;
+$('#mapList').addEventListener('click', e => {
+  const b = e.target.closest('.mapTile'); if (!b) return;
+  const z = ZONES.find(z => z.id === b.dataset.z); if (!z) return;
   closeMap(); const p = zc(z); S.input.target = { x: p.x, y: p.y + 40 }; SFX.click(); toast(t('mapGo', { n: t('g_' + z.id) }));
 });
 function drawLake(c, time) {
@@ -1067,7 +1073,7 @@ function frame(time) {
     $('#peopleN').textContent = S.peers.size + 1;
   }
   const FG = S.view && (GAMES[S.view] || SOLO[S.view]); if (FG && FG.frame) FG.frame(time);
-  const mv = $('#mapView'); if (!mv.hidden) { if (S.screen !== 'plaza' || S.view) closeMap(); else drawMapView(time); }
+  const mv = $('#mapView'); if (!mv.hidden) { if (S.screen !== 'plaza' || S.view) closeMap(); else if (performance.now() - mapAt > 400) renderMapList(); }
   requestAnimationFrame(frame);
 }
 
