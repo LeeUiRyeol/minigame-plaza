@@ -18,7 +18,7 @@ let farm = null, V = null, cam = { x: 0, y: 0, z: 1 }, vw = 0, vh = 0, dpr = 1, 
 const cv = $('#cv'), cx = cv.getContext('2d');
 const me = { pid: store.get('mf.pid', '') || uid(), sid: uid(), name: '', color: COLORS[0], x: 14, y: 20.6, d: 0, mv: false, path: [], job: null, work: null, fx: {} };
 if (TEST && QS.get('pid')) me.pid = QS.get('pid'); else store.set('mf.pid', me.pid);
-const ui = { seed: 'radish', fert: '', chain: true, sel: -1, panel: null, arg: null, tab: 'sell', asleep: false };
+const ui = { seed: 'radish', fert: '', chain: true, sel: -1, zoom: cl(+store.get('mf.zoom', 1) || 1, 0.45, 2.2), panel: null, arg: null, tab: 'sell', asleep: false };
 const bubbles = new Map(), keys = new Set();
 let parts = [], blocked = null, blockedKey = '', ground = null;
 const myP = () => (V && V.pl[me.pid]) || { bag: {}, bf: 0, sl: 0 };
@@ -57,7 +57,7 @@ const actMsg = (a, i) => a === 'fert' ? { a, i, k: ui.fert } : a === 'sow' || (a
 const test = a => applyAct(clone(V), a, me.pid, farm.now());
 function tapTile(i) {
   ui.sel = i; if (myP().sl) return; const a = actFor(i);
-  if (!a) { stopJob(); const [x, y] = tileXY(i); me.path = route(x + 0.5, y + 0.6); return; }
+  if (!a) return;
   if (isRide() && a !== 'till' && a !== 'harvest') return fail('rideOnly');
   if (taken(i)) { toast(t('busyTile')); return; }
   const r = test(actMsg(a, i)); if (r.err) { if (r.err === 'noSeed') openPanel('seeds'); return fail(r.err); }
@@ -84,13 +84,23 @@ function nextTile(a, from) {
 function goTo(id) { stopJob(); const d = doorOf(id); me.path = route(d.x, d.y); me.job = { a: 'visit', id }; closePanel(); }
 
 /* ---------- 움직임 ---------- */
+let joy = null, pinch = null;                         // 화면을 끌면 그 자리에 조이스틱이 생겨요 (광장과 같은 방식)
+const ptrs = new Map();
+const rectDist = (x, y, w, h) => Math.hypot(Math.max(x - me.x, 0, me.x - x - w), Math.max(y - me.y, 0, me.y - y - h));
+function nearby() {                                  // 지금 서 있는 곳에서 버튼을 누르면 할 일
+  if (!V || myP().sl) return null; const v = me.vx == null ? [0, 0] : [me.vx, me.vy], x = me.x + v[0] * 0.55, y = me.y + v[1] * 0.55; let best = null, bd = 1.25;
+  for (let p = 0; p < PLOTS; p++) { if (!V.plots[p] || rectDist(PXY[p][0], PXY[p][1], PW + 2, PH + 2) > 1) continue; for (let i = p * PN; i < (p + 1) * PN; i++) { const [a, b] = tileXY(i), d = Math.hypot(a + 0.5 - x, b + 0.5 - y); if (d >= bd || taken(i)) continue; const act = actFor(i); if (!act || (isRide() && act !== 'till' && act !== 'harvest')) continue; bd = d; best = { k: 'tile', i, a: act }; } }
+  if (best) return best; let id = '', m = 1.15; for (const k in BLD) { const d = rectDist(...BLD[k]); if (d < m) { m = d; id = k; } } if (id) return { k: 'bld', id };
+  const p = PXY.findIndex((q, n) => !V.plots[n] && rectDist(q[0], q[1], PW + 2, PH + 2) < 0.5); return p >= 0 ? { k: 'plot', p } : null;
+}
+function doNear() { if (me.job && me.job.a !== 'visit') { stopJob(); sendPos(true); return; } const n = nearby(); if (!n || !farm.net.alive || me.work) return; if (n.k === 'tile') tapTile(n.i); else if (n.k === 'bld') openPanel(n.id); else openPanel('plot', n.p); }
 function moveMe(dt) {
   if (!V) return; const p = myP(); me.mv = false;
   if (p.sl) { if (!ui.asleep) { ui.asleep = true; stopJob(); const d = doorOf('house'); me.x = d.x; me.y = d.y; closePanel(); } me.work = me.work && me.work.a === 'sleep' ? me.work : { id: uid(), a: 'sleep', i: 0, dur: 60, k: '', t0: performance.now() }; if (fatigue(V, me.pid, farm.now()) <= 0 && farm.ready) { wake(); toast(t('t_rested')); } return; }
   if (ui.asleep) { ui.asleep = false; me.work = null; }
   let sp = (isRide() ? 5 : 4.1) * (fatigue(V, me.pid, farm.now()) > 85 ? 0.7 : 1) * (p.bf > farm.now() ? 1.2 : 1);
-  let kx = (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') ? 1 : 0), ky = (keys.has('ArrowDown') || keys.has('KeyS') ? 1 : 0) - (keys.has('ArrowUp') || keys.has('KeyW') ? 1 : 0);
-  if (kx || ky) { stopJob(); const [ux, uy] = unIso(kx * HW, ky * HH), n = Math.hypot(ux, uy), nx = me.x + ux / n * sp * dt, ny = me.y + uy / n * sp * dt; if (freeAt(nx, me.y)) me.x = nx; if (freeAt(me.x, ny)) me.y = ny; me.d = kx ? (kx > 0 ? 3 : 2) : ky > 0 ? 0 : 1; me.mv = true; return; }
+  let kx = (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') ? 1 : 0), ky = (keys.has('ArrowDown') || keys.has('KeyS') ? 1 : 0) - (keys.has('ArrowUp') || keys.has('KeyW') ? 1 : 0); if (joy && joy.drag) { kx = joy.jx; ky = joy.jy; sp *= cl(Math.hypot(kx, ky), 0.35, 1); }
+  if (kx || ky) { stopJob(); const [ux, uy] = unIso(kx * HW, ky * HH), n = Math.hypot(ux, uy), nx = me.x + ux / n * sp * dt, ny = me.y + uy / n * sp * dt; if (freeAt(nx, me.y)) me.x = nx; if (freeAt(me.x, ny)) me.y = ny; me.vx = ux / n; me.vy = uy / n; me.d = Math.abs(kx) > Math.abs(ky) * 0.7 ? (kx > 0 ? 3 : 2) : ky > 0 ? 0 : 1; me.mv = true; const nb = nearby(); ui.sel = nb && nb.k === 'tile' ? nb.i : tileOn(me.x + me.vx * 0.55, me.y + me.vy * 0.55); return; }
   if (me.work) {
     const w = me.work, el = (performance.now() - w.t0) / 1000, j = me.job; if (j && j.ride && w.a === j.a) { me.y = lerp(j.y0, j.y1, cl(el / w.dur, 0, 1)); me.d = j.down ? 2 : 3; me.ax = -1; }
     if (el >= w.dur) { if (w.done) { me.work = null; w.done(); sendPos(true); } else finishJob(); } return;
@@ -168,7 +178,7 @@ function follow(f, dt) {
 const SLOPE = 0.5;                                    // 경운기·수레가 길을 따라 비스듬히 서도록 기울이는 정도
 function render(dt) {
   const g = cx, now = farm.now(), z = cam.z * dpr, hr = hourOf(V, now); const key = V.plots.join(''); if (key !== gKey) { gKey = key; drawGround(); }
-  const hw = vw / 2 / cam.z, hh = vh / 2 / cam.z, mx = isoX(me.x, me.y), my = isoY(me.x, me.y); cam.x = cl(mx, Math.min(0, GX0 + hw), Math.max(0, GX0 + GWX - hw)); cam.y = cl(my - 14, GY0 + hh, GY0 + GHY - hh);
+  const hw = vw / 2 / cam.z, hh = vh / 2 / cam.z, mx = isoX(me.x, me.y), my = isoY(me.x, me.y); const fit = (v, a, len, h) => h * 2 >= len ? a + len / 2 : cl(v, a + h, a + len - h); cam.x = fit(mx, GX0, GWX, hw); cam.y = fit(my - 14, GY0, GHY, hh); const nr = me.job || me.work ? null : nearby();
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#86c65c'; g.fillRect(0, 0, cv.width, cv.height); g.setTransform(z, 0, 0, z, cv.width / 2 - cam.x * z, cv.height / 2 - cam.y * z); g.drawImage(ground, GX0, GY0, GWX, GHY);
   const x0 = cam.x - hw, x1 = cam.x + hw, y0 = cam.y - hh, y1 = cam.y + hh, see = (x, y, r, up) => x + r > x0 && x - r < x1 && y + 40 > y0 && y - (up || 60) < y1, night = cl(hr >= 18 && hr < 20 ? (hr - 18) / 2 : hr >= 20 || hr < 5 ? 1 : hr < 7 ? (7 - hr) / 2 : 0, 0, 1), lit = night > 0.35, items = [], bub = [];
   // 앞뒤 순서: 보통은 x+y. 건물 뒤쪽에 있는 것은 그 건물보다 먼저 그려요.
@@ -185,7 +195,7 @@ function render(dt) {
       g.save(); flat(g); g.drawImage(soilSprite(tl[T.S] ? 1 : 0, wet, fert, v), a, b, TS, TS);
       if (w && w.a === 'till' && !tl[T.S]) { g.save(); g.beginPath(); if (w.f.pid === V.rider) { const yy = w.f.y * TS, dn = w.f.d === 2; g.rect(a, dn ? b : Math.max(b, yy), TS, dn ? Math.max(0, yy - b) : TS); } else { const q = w.p * TS * 0.75; g.ellipse(a + 24, b + 24, q, q, 0, 0, TAU); } g.clip(); g.drawImage(soilSprite(1, 0, fert, v), a, b, TS, TS); g.restore(); }
       if (w && w.a === 'water' && !wet) { g.globalAlpha = cl(w.p * 1.2 - 0.15, 0, 1); g.drawImage(soilSprite(1, 1, fert, v), a, b, TS, TS); g.globalAlpha = 1; }
-      if (i === ui.sel && !me.job) { g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(a + 2, b + 2, TS - 4, TS - 4); }
+      if (nr && nr.i === i) { g.strokeStyle = '#ffe14a'; g.lineWidth = 3.4; g.strokeRect(a + 2, b + 2, TS - 4, TS - 4); } else if (i === ui.sel && !me.job) { g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(a + 2, b + 2, TS - 4, TS - 4); }
       if (me.job && me.job.i === i && me.job.a !== 'visit') { g.strokeStyle = '#ffe14a'; g.lineWidth = 3.4; g.setLineDash([7, 5]); g.lineDashOffset = -tNow * 20; g.strokeRect(a + 2, b + 2, TS - 4, TS - 4); g.setLineDash([]); }
       g.restore();
       if (tl[T.S] === 2) put(tx + 0.5, ty + 0.5, () => {
@@ -228,9 +238,13 @@ function drawTractorBack(g) { rr(g, -13, -21, 26, 9, 3, shade('#444444', 0.05));
 let last = 0;
 function frame(ts) {
   requestAnimationFrame(frame); const dt = Math.min(0.1, (ts - last) / 1000 || 0); last = ts; if (!farm || !V || $('#hud').hidden) return; tNow = ts / 1000;
-  moveMe(dt); for (const f of people()) if (f.x != null && f.fx) effects(f, dt); stepParts(dt); render(dt); sendPos();
+  moveMe(dt); for (const f of people()) if (f.x != null && f.fx) effects(f, dt); stepParts(dt); render(dt); drawJoy(); sendPos();
 }
-function resize() { vw = innerWidth; vh = innerHeight; dpr = Math.min(2, devicePixelRatio || 1); cv.width = vw * dpr; cv.height = vh * dpr; cam.z = cl(Math.min(vw / 420, vh / 560), 0.7, 1.6); }
+function resize() { vw = innerWidth; vh = innerHeight; dpr = Math.min(2, devicePixelRatio || 1); cv.width = vw * dpr; cv.height = vh * dpr; setZoom(ui.zoom); }
+function setZoom(k) { ui.zoom = cl(k, 0.45, 2.2); cam.z = cl(Math.min(vw / 420, vh / 560), 0.7, 1.6) * ui.zoom; store.set('mf.zoom', +ui.zoom.toFixed(3)); }
+function drawJoy() {                                  // 쉬고 있을 때는 왼쪽 아래에 흐리게, 끌 때는 손가락 자리에
+  const g = cx, on = joy && joy.drag; if (!on && (ui.panel || myP().sl)) return; const x = on ? joy.sx : 74, y = on ? joy.sy : $('.tools').getBoundingClientRect().top - 74; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = on ? 0.55 : 0.3; disc(g, x, y, 50, '#fff'); g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 50, 0, TAU); g.stroke(); g.globalAlpha = on ? 0.95 : 0.5; const a = x + (on ? joy.jx * 50 : 0), b = y + (on ? joy.jy * 50 : 0); disc(g, a, b, 22, '#ffd34a'); g.beginPath(); g.arc(a, b, 22, 0, TAU); g.stroke(); g.globalAlpha = 1;
+}
 
 /* ---------- 화면 위 정보 ---------- */
 function dur(ms) { const s = Math.max(1, Math.ceil(ms / 1000)); if (s < 60) return t('sec', { n: s }); const m = Math.round(s / 60); if (m < 60) return t('min', { n: m }); return m % 60 ? t('hourMin', { h: Math.floor(m / 60), m: m % 60 }) : t('hour', { h: m / 60 }); }
@@ -238,13 +252,19 @@ function hint() {
   if (!V || V.cnt >= 3 && V.earned > 0) return ''; const now = farm.now(), n = { rest: 0, till: 0, dry: 0, ripe: 0 }; for (let i = 0; i < V.tiles.length; i++) if (V.plots[plotOf(i)]) { const x = tileAt(V, i, now); if (canDo.harvest(x)) n.ripe++; else if (canDo.water(x)) n.dry++; else if (canDo.sow(x)) n.till++; else if (canDo.till(x)) n.rest++; }
   if (V.cnt >= 3 && bagN(myP())) return t('hint6'); return t(n.ripe ? 'hint5' : n.dry ? 'hint3' : n.till && V.seeds[ui.seed] ? 'hint2' : n.rest === PN ? 'hint1' : 'hint4');
 }
+const ACT_ICON = { till: '⛏️', water: '💧' };
+function actBtn() {
+  const b = $('#bAct'), busy = me.job && me.job.a !== 'visit', n = busy || me.work || ui.panel ? null : nearby(); let h = '';
+  if (busy) h = `<span class="emo">✋</span>${esc(t('stop'))}`; else if (n) { const k = n.k === 'tile' ? n.a : '', ic = k === 'sow' ? icon(ui.seed, 32) : k === 'fert' ? icon(ui.fert, 32) : k === 'harvest' ? icon(tileAt(V, n.i, farm.now())[T.C], 32) : `<span class="emo">${n.k === 'plot' ? '🌾' : k ? ACT_ICON[k] : UPI[n.id] || '🏪'}</span>`; h = ic + esc(t(k ? 'act_' + k : n.k === 'plot' ? 'buyPlot' : n.id)); }
+  if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; b.classList.toggle('stop', !!busy); } b.hidden = !h;
+}
 const setText = (id, s) => { const e = $(id); if (e.textContent !== s) e.textContent = s; };
 function hud() {
   if (!farm || !V) return; const now = farm.now(), h = hourOf(V, now), p = myP(), f = Math.round(fatigue(V, me.pid, now)), cap = capOf(V, me.pid), n = bagN(p);
   setText('#money', won(V.money)); setText('#clock', t('day', { n: Math.floor((now - V.t0 + DAY * 7 / 24) / DAY) + 1 }) + ' ' + (isNight(h) ? '🌙' : '☀️') + ' ' + String(h | 0).padStart(2, '0') + ':' + String((h % 1 * 6 | 0) * 10).padStart(2, '0')); setText('#online', '👤 ' + (farm.peers.size + 1));
   $('#fatBar').style.width = f + '%'; $('#fatBar').className = f > 85 ? 'hot' : f > 60 ? 'warm' : ''; setText('#fatTxt', t('fat') + ' ' + f); $('#loadBar').style.width = cl(n / cap * 100, 0, 100) + '%'; setText('#loadTxt', t('load') + ' ' + n + '/' + cap);
   const sd = $('#bSeed'), sk = ui.seed + (V.seeds[ui.seed] || 0) + ui.fert + (V.ferts[ui.fert] || 0) + LANG; if (sd.dataset.k !== sk) { sd.dataset.k = sk; sd.innerHTML = icon(ui.seed, 26) + `<b>${V.seeds[ui.seed] || 0}</b><i>${esc(t('seeds'))}</i>`; const q = $('#bFert'); q.innerHTML = (ui.fert ? icon(ui.fert, 26) + `<b>${V.ferts[ui.fert] || 0}</b>` : icon('compost', 26)) + `<i>${esc(t('ferts'))}</i>`; q.classList.toggle('on', !!ui.fert); }
-  $('#bChain').classList.toggle('on', ui.chain); $('#bStop').hidden = !me.job || me.job.a === 'visit'; $('#netBar').hidden = farm.net.alive; $('#sleep').hidden = !p.sl; if (p.sl) setText('#sleepTxt', t('fat') + ' ' + f);
+  $('#bChain').classList.toggle('on', ui.chain); actBtn(); $('#netBar').hidden = farm.net.alive; $('#sleep').hidden = !p.sl; if (p.sl) setText('#sleepTxt', t('fat') + ' ' + f);
   $('#bUnride').hidden = !isRide(); const hi = hint(); $('#hint').hidden = !hi || !!ui.panel || ui.sel >= 0 && tileInfo() !== ''; setText('#hint', hi);
   const ti = ui.panel ? '' : tileInfo(), box = $('#info'); if (box.dataset.k !== ti) { box.dataset.k = ti; box.innerHTML = ti; } box.hidden = !ti; $('#chatRow').hidden = !ui.chat;
   if (farm.isHost() && V.rider && V.rider !== me.pid && ![...farm.peers.values()].some(q => q.pid === V.rider)) { ui.riderGone = ui.riderGone || performance.now(); if (performance.now() - ui.riderGone > 8000) farm.run(uid(), { a: 'ride', on: false }, V.rider, me.sid); } else ui.riderGone = 0;
@@ -258,7 +278,7 @@ function tileInfo() {
 
 /* ---------- 메뉴 창 ---------- */
 let panelHtml = '';
-function openPanel(p, arg) { ui.panel = p; ui.arg = arg; ui.confirm = null; panelHtml = ''; $('#panel').hidden = false; drawPanel(); $('#pBody').scrollTop = 0; hud(); }
+function openPanel(p, arg) { dropJoy(); ui.panel = p; ui.arg = arg; ui.confirm = null; panelHtml = ''; $('#panel').hidden = false; drawPanel(); $('#pBody').scrollTop = 0; hud(); }
 function closePanel() { ui.panel = null; $('#panel').hidden = true; }
 const btn = (label, f, v, o) => `<button class="${o && o.c || 'sm'}" data-f="${f}" data-v="${esc(v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : v)}"${o && o.off ? ' disabled' : ''}>${label}</button>`;
 const coin = n => `<span class="coin">${won(n)}</span>`;
@@ -320,15 +340,34 @@ function add_text(s, c) { add({ k: 'text', txt: s, c, x: isoX(me.x, me.y), y: is
 /* ---------- 입력 ---------- */
 document.addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b || b.disabled || !farm) return; FN[b.dataset.f](b.dataset.v); if (farm) { drawPanel(); hud(); } });
 cv.addEventListener('pointerdown', e => {
-  audio(); if (!farm || !V || !farm.ready) return; if (ui.panel) { closePanel(); return; } if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-  if (!farm.net.alive) return fail('net'); const px = (e.clientX - vw / 2) / cam.z + cam.x, py = (e.clientY - vh / 2) / cam.z + cam.y, [x, y] = unIso(px, py); if (myP().sl) return; if (me.work && me.work.done) return;
-  for (const id in BLD) { const [a, b, w, h] = BLD[id]; const z = WALLH[id](V.up[id] || 0) * 0.8, up = (id === 'shop' || id === 'house' || V.up[id]) ? [0, z / 2, z] : [0]; if (up.some(q => { const [x, y] = unIso(px, py + q); return x >= a && x < a + w && y >= b && y < b + h; })) { ui.sel = -1; return goTo(id); } }
-  const p = plotAt(x, y); if (p >= 0 && !V.plots[p]) { ui.sel = -1; return openPanel('plot', p); } const i = tileOn(x, y); if (i >= 0) return tapTile(i); ui.sel = -1; stopJob(); me.path = route(cl(x, 0.3, GW - 0.3), cl(y, 0.5, GH - 0.3));
+  audio(); if (!farm || !V) return; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); if (ui.panel) { closePanel(); return; }
+  e.preventDefault(); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { cv.setPointerCapture(e.pointerId); } catch (x) { }
+  if (ptrs.size === 2 && !(joy && joy.drag && performance.now() - joy.t > 250)) { const [a, b] = [...ptrs.values()]; joy = null; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: ui.zoom }; return; }
+  if (!joy && !pinch) joy = { id: e.pointerId, sx: e.clientX, sy: e.clientY, jx: 0, jy: 0, drag: false, t: performance.now() };
 });
-addEventListener('keydown', e => { if (/INPUT/.test(e.target.tagName)) return; if (e.code === 'Escape') closePanel(); if (/^(Arrow|Key[WASD])/.test(e.code)) { keys.add(e.code); e.preventDefault(); } if (e.code === 'Space' && farm && V && !me.work && !e.repeat) { e.preventDefault(); const i = tileOn(me.x, me.y); if (i >= 0 && V.plots[plotOf(i)]) tapTile(i); else for (const id in BLD) { const d = doorOf(id); if (Math.hypot(d.x - me.x, d.y - me.y) < 1.6) openPanel(id); } } });
-addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear()); addEventListener('resize', resize);
+cv.addEventListener('pointermove', e => {
+  const p = ptrs.get(e.pointerId); if (!p) return; p.x = e.clientX; p.y = e.clientY;
+  if (pinch) { if (ptrs.size > 1) { const [a, b] = [...ptrs.values()]; setZoom(pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d); } return; }
+  if (!joy || e.pointerId !== joy.id) return; const dx = p.x - joy.sx, dy = p.y - joy.sy, d = Math.hypot(dx, dy); if (d > 12) joy.drag = true;
+  if (joy.drag) { const k = Math.min(1, d / 50) / (d || 1); joy.jx = dx * k; joy.jy = dy * k; }
+});
+function endPtr(e) {
+  if (!ptrs.delete(e.pointerId)) return; if (pinch) { if (!ptrs.size) pinch = null; return; } if (!joy || e.pointerId !== joy.id) return;
+  const j = joy; joy = null; if (!j.drag && e.type === 'pointerup') tapMap(j.sx, j.sy); else sendPos(true);
+}
+cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
+const dropJoy = () => { joy = pinch = null; ptrs.clear(); keys.clear(); };
+cv.addEventListener('wheel', e => { e.preventDefault(); if (farm) setZoom(ui.zoom * Math.exp(-cl(e.deltaMode ? e.deltaY * 30 : e.deltaY, -200, 200) * 0.0016)); }, { passive: false });
+function tapMap(cxp, cyp) {                           // 누르기로는 걷지 않아요. 가까운 칸·건물이면 일하거나 열고, 먼 칸은 정보만 보여요
+  if (!farm || !V || !farm.ready || myP().sl || (me.work && me.work.done)) return; if (!farm.net.alive) return fail('net'); const px = (cxp - vw / 2) / cam.z + cam.x, py = (cyp - vh / 2) / cam.z + cam.y, [x, y] = unIso(px, py);
+  for (const id in BLD) { const [a, b, w, h] = BLD[id]; const z = WALLH[id](V.up[id] || 0) * 0.8, up = (id === 'shop' || id === 'house' || V.up[id]) ? [0, z / 2, z] : [0]; if (up.some(q => { const [x, y] = unIso(px, py + q); return x >= a && x < a + w && y >= b && y < b + h; })) { if (rectDist(a, b, w, h) > 2) return toast(t('e_far')); stopJob(); return openPanel(id); } }
+  const p = plotAt(x, y); if (p >= 0 && !V.plots[p]) { if (rectDist(PXY[p][0], PXY[p][1], PW + 2, PH + 2) > 2) return toast(t('e_far')); return openPanel('plot', p); }
+  const i = tileOn(x, y); if (i < 0) { ui.sel = -1; return; } const [a, b] = tileXY(i); if (Math.hypot(a + 0.5 - me.x, b + 0.5 - me.y) > 2.2) { ui.sel = i; return; } tapTile(i);
+}
+addEventListener('keydown', e => { if (/INPUT/.test(e.target.tagName)) return; if (e.code === 'Escape') closePanel(); if (/^(Arrow|Key[WASD])/.test(e.code) && !e.ctrlKey && !e.metaKey) { keys.add(e.code); e.preventDefault(); } if (e.key === '+' || e.key === '=') setZoom(ui.zoom * 1.2); if (e.key === '-') setZoom(ui.zoom / 1.2); if (e.code === 'Space' && farm && V && !ui.panel && !e.repeat) { e.preventDefault(); if (document.activeElement) document.activeElement.blur(); doNear(); hud(); } });
+addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', dropJoy); addEventListener('resize', resize);
 $('#bSeed').onclick = () => openPanel('seeds'); $('#bFert').onclick = () => openPanel('ferts'); $('#bEat').onclick = () => openPanel('eat'); $('#bGo').onclick = () => openPanel('go'); $('#bMenu').onclick = () => openPanel('menu');
-$('#bChain').onclick = () => { ui.chain = !ui.chain; SFX.click(); hud(); }; $('#bStop').onclick = () => { stopJob(); sendPos(true); hud(); }; $('#pClose').onclick = closePanel; $('#bWake').onclick = () => { wake(); hud(); }; $('#bUnride').onclick = () => { FN.ride(''); hud(); };
+$('#bChain').onclick = () => { ui.chain = !ui.chain; SFX.click(); hud(); }; $('#bAct').onclick = () => { audio(); doNear(); hud(); }; $('#bIn').onclick = () => setZoom(ui.zoom * 1.2); $('#bOut').onclick = () => setZoom(ui.zoom / 1.2); $('#pClose').onclick = closePanel; $('#bWake').onclick = () => { wake(); hud(); }; $('#bUnride').onclick = () => { FN.ride(''); hud(); };
 $('#bChat').onclick = () => { ui.chat = !ui.chat; hud(); if (ui.chat) $('#chatIn').focus(); };
 function chat() { const x = $('#chatIn').value.trim().slice(0, 60); if (!x || !farm) return; farm.net.send({ t: 'chat', x }); bubbles.set(me.sid, { x, t: performance.now() + 6000 }); $('#chatIn').value = ''; }
 $('#chatSend').onclick = chat; $('#chatIn').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) chat(); };
