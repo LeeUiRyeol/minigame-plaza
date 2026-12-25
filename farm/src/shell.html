@@ -30,6 +30,7 @@ input{font:16px var(--fb);border:2.5px solid var(--ink);border-radius:12px;paddi
 #lobby .card{margin:auto;width:100%;max-width:400px;padding:18px;display:flex;flex-direction:column;gap:12px}
 #lobby h1{font-size:38px;text-align:center}#lobby p{margin:0;text-align:center;color:var(--muted)}#demo{width:100%;aspect-ratio:320/96;border-radius:12px;background:linear-gradient(#cdeaf6 0 66%,#a9794a 66%)}
 .langs{display:flex;justify-content:center;gap:6px}.langs button{min-height:34px;font-size:14px;padding:0 12px;box-shadow:none;border-width:2px}.langs .on{background:var(--ink);color:#fff}
+.lookrow{display:flex;align-items:center;gap:12px}#mini{width:84px;height:84px;border-radius:14px;background:#cfe9b4;flex:none}.lookrow button{flex:1}
 label{font-size:14px;color:var(--muted);display:block}#swatches{display:flex;gap:8px;flex-wrap:wrap}#swatches button{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;box-shadow:none}#swatches .on{outline:3px solid var(--ink);outline-offset:2px}
 #hud{position:fixed;left:0;right:0;top:0;padding:calc(8px + var(--sat)) 8px 0;pointer-events:none;display:flex;flex-direction:column;gap:6px;max-width:620px;margin:auto}
 #hud button,#info,#sleep{pointer-events:auto}.top{display:flex;gap:6px;align-items:center}
@@ -71,6 +72,7 @@ label{font-size:14px;color:var(--muted);display:block}#swatches{display:flex;gap
   <div class="langs"><button data-lang="ko">한국어</button><button data-lang="ja">日本語</button></div>
   <div><h1 data-i18n="title"></h1><p data-i18n="sub"></p></div><canvas id="demo" width="640" height="192"></canvas>
   <label><span data-i18n="name"></span><input id="inName" maxlength="10" autocomplete="off"></label><div><label data-i18n="color"></label><div id="swatches"></div></div>
+  <div class="lookrow"><canvas id="mini" width="200" height="200"></canvas><button id="btnHair" data-i18n="hair"></button></div>
   <button id="btnEnter" class="pri big" data-i18n="enter"></button><p id="lobbyMsg" role="status"></p><p style="font-size:13px" data-i18n="oneRoom"></p>
 </div></div>
 <div id="toast" role="status" hidden></div><input type="file" id="file" accept=".json,application/json" hidden>

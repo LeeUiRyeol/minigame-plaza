@@ -176,7 +176,7 @@ class Farm {
       case 'pos': {
         let p = this.peers.get(m.from); const isNew = !p || p.x == null; if (!p) { if (this.peers.size > 40) return; p = { sid: m.from }; this.peers.set(m.from, p); }
         const f = (v, a, b) => typeof v === 'number' && isFinite(v) ? cl(v, a, b) : a;
-        Object.assign(p, { at: Date.now(), ready: !!m.rd, since: f(m.si, 0, 1e13), rev: f(m.rev, 0, 1e13), pid: String(m.pid || '').slice(0, 16), name: String(m.name || '').slice(0, 10), color: /^#[0-9a-f]{6}$/i.test(m.color) ? m.color : '#2a6ff0', tx: f(m.x, 0, 99), ty: f(m.y, 0, 99), d: f(m.d, 0, 3) | 0, mv: !!m.mv });
+        Object.assign(p, { at: Date.now(), ready: !!m.rd, since: f(m.si, 0, 1e13), rev: f(m.rev, 0, 1e13), pid: String(m.pid || '').slice(0, 16), name: String(m.name || '').slice(0, 10), color: /^#[0-9a-f]{6}$/i.test(m.color) ? m.color : '#2a6ff0', tx: f(m.x, 0, 99), ty: f(m.y, 0, 99), d: f(m.d, 0, 3) | 0, look: f(m.l, 0, 23) | 0, mv: !!m.mv });
         if (isNew) { p.x = p.tx; p.y = p.ty; this.hook('joined', p); }
         const w = m.w; if (w && typeof w === 'object' && typeof w.a === 'string') { if (!p.work || p.work.id !== w.id) p.work = { id: String(w.id), a: w.a, i: f(w.i, 0, PLOTS * PN - 1) | 0, dur: f(w.dur, 0.1, 60), k: String(w.k || ''), rev: !!w.rev, el: f(w.el, 0, 60), t0: performance.now() - f(w.el, 0, 60) * 1000 }; } else p.work = null;
         if (m.from === this.host) this.clock(m.ts); return;

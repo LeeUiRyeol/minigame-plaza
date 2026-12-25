@@ -1,6 +1,6 @@
 const I18N = {
   ko: {
-    title: '함께하는 농장', sub: '모두가 하나의 밭을 함께 가꿔요', name: '이름', color: '옷 색깔', enter: '농장 들어가기', entering: '농장 상태를 받아오는 중…', netFail: '연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.',
+    title: '함께하는 농장', sub: '모두가 하나의 밭을 함께 가꿔요', name: '이름', color: '옷 색깔', hair: '머리 모양 바꾸기', enter: '농장 들어가기', entering: '농장 상태를 받아오는 중…', netFail: '연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.',
     oneRoom: '초대 코드는 없어요. 이 주소로 들어오는 사람은 모두 같은 농장에서 만나요.', guest: '농부', offline: '연결이 끊겼어요. 다시 잇는 중…', online: '{n}명',
     radish: '순무', bean: '콩', potato: '감자', tomato: '토마토', corn: '옥수수', berry: '딸기', pumpkin: '호박', melon: '수박', grape: '포도', gold: '황금 멜론', egg: '달걀',
     compost: '퇴비', quick: '속성 비료', super: '고급 비료', compostD: '땅심 +30', quickD: '남은 성장 시간 30% 단축', superD: '땅심 +50, 성장 시간 45% 단축',
@@ -26,7 +26,7 @@ const I18N = {
     t_join: '{n} 님이 왔어요', t_left: '{n} 님이 나갔어요', t_buy: '{n} 님이 {k} 구입!', t_sell: '+{n}', t_egg: '달걀 {n}개, 퇴비 {m}개를 모았어요', t_cook: '{k} 완성!', t_restored: '가장 많이 진행된 저장본으로 이어가요', t_fin: '농장 풀세트 완성! 모두 수고했어요 🎉', t_rested: '푹 쉬었어요!'
   },
   ja: {
-    title: 'みんなの農場', sub: 'ひとつの畑をみんなで育てよう', name: '名前', color: '服の色', enter: '農場に入る', entering: '農場の状態を受け取り中…', netFail: '接続できませんでした。ネットを確認してもう一度押してください。',
+    title: 'みんなの農場', sub: 'ひとつの畑をみんなで育てよう', name: '名前', color: '服の色', hair: '髪型を変える', enter: '農場に入る', entering: '農場の状態を受け取り中…', netFail: '接続できませんでした。ネットを確認してもう一度押してください。',
     oneRoom: '招待コードはありません。このアドレスに来た人はみんな同じ農場で会えます。', guest: '農夫', offline: '接続が切れました。再接続中…', online: '{n}人',
     radish: 'カブ', bean: '豆', potato: 'ジャガイモ', tomato: 'トマト', corn: 'トウモロコシ', berry: 'イチゴ', pumpkin: 'カボチャ', melon: 'スイカ', grape: 'ブドウ', gold: '黄金メロン', egg: 'たまご',
     compost: '堆肥', quick: '速効肥料', super: '高級肥料', compostD: '地力 +30', quickD: '残りの成長時間を30%短縮', superD: '地力 +50、成長時間を45%短縮',

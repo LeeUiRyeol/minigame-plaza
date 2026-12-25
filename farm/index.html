@@ -30,6 +30,7 @@ input{font:16px var(--fb);border:2.5px solid var(--ink);border-radius:12px;paddi
 #lobby .card{margin:auto;width:100%;max-width:400px;padding:18px;display:flex;flex-direction:column;gap:12px}
 #lobby h1{font-size:38px;text-align:center}#lobby p{margin:0;text-align:center;color:var(--muted)}#demo{width:100%;aspect-ratio:320/96;border-radius:12px;background:linear-gradient(#cdeaf6 0 66%,#a9794a 66%)}
 .langs{display:flex;justify-content:center;gap:6px}.langs button{min-height:34px;font-size:14px;padding:0 12px;box-shadow:none;border-width:2px}.langs .on{background:var(--ink);color:#fff}
+.lookrow{display:flex;align-items:center;gap:12px}#mini{width:84px;height:84px;border-radius:14px;background:#cfe9b4;flex:none}.lookrow button{flex:1}
 label{font-size:14px;color:var(--muted);display:block}#swatches{display:flex;gap:8px;flex-wrap:wrap}#swatches button{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;box-shadow:none}#swatches .on{outline:3px solid var(--ink);outline-offset:2px}
 #hud{position:fixed;left:0;right:0;top:0;padding:calc(8px + var(--sat)) 8px 0;pointer-events:none;display:flex;flex-direction:column;gap:6px;max-width:620px;margin:auto}
 #hud button,#info,#sleep{pointer-events:auto}.top{display:flex;gap:6px;align-items:center}
@@ -71,6 +72,7 @@ label{font-size:14px;color:var(--muted);display:block}#swatches{display:flex;gap
   <div class="langs"><button data-lang="ko">한국어</button><button data-lang="ja">日本語</button></div>
   <div><h1 data-i18n="title"></h1><p data-i18n="sub"></p></div><canvas id="demo" width="640" height="192"></canvas>
   <label><span data-i18n="name"></span><input id="inName" maxlength="10" autocomplete="off"></label><div><label data-i18n="color"></label><div id="swatches"></div></div>
+  <div class="lookrow"><canvas id="mini" width="200" height="200"></canvas><button id="btnHair" data-i18n="hair"></button></div>
   <button id="btnEnter" class="pri big" data-i18n="enter"></button><p id="lobbyMsg" role="status"></p><p style="font-size:13px" data-i18n="oneRoom"></p>
 </div></div>
 <div id="toast" role="status" hidden></div><input type="file" id="file" accept=".json,application/json" hidden>
@@ -438,7 +440,7 @@ if (typeof module !== 'undefined') module.exports = { MIN, DAY, PLOTS, PW, PH, P
 
 const I18N = {
   ko: {
-    title: '함께하는 농장', sub: '모두가 하나의 밭을 함께 가꿔요', name: '이름', color: '옷 색깔', enter: '농장 들어가기', entering: '농장 상태를 받아오는 중…', netFail: '연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.',
+    title: '함께하는 농장', sub: '모두가 하나의 밭을 함께 가꿔요', name: '이름', color: '옷 색깔', hair: '머리 모양 바꾸기', enter: '농장 들어가기', entering: '농장 상태를 받아오는 중…', netFail: '연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.',
     oneRoom: '초대 코드는 없어요. 이 주소로 들어오는 사람은 모두 같은 농장에서 만나요.', guest: '농부', offline: '연결이 끊겼어요. 다시 잇는 중…', online: '{n}명',
     radish: '순무', bean: '콩', potato: '감자', tomato: '토마토', corn: '옥수수', berry: '딸기', pumpkin: '호박', melon: '수박', grape: '포도', gold: '황금 멜론', egg: '달걀',
     compost: '퇴비', quick: '속성 비료', super: '고급 비료', compostD: '땅심 +30', quickD: '남은 성장 시간 30% 단축', superD: '땅심 +50, 성장 시간 45% 단축',
@@ -464,7 +466,7 @@ const I18N = {
     t_join: '{n} 님이 왔어요', t_left: '{n} 님이 나갔어요', t_buy: '{n} 님이 {k} 구입!', t_sell: '+{n}', t_egg: '달걀 {n}개, 퇴비 {m}개를 모았어요', t_cook: '{k} 완성!', t_restored: '가장 많이 진행된 저장본으로 이어가요', t_fin: '농장 풀세트 완성! 모두 수고했어요 🎉', t_rested: '푹 쉬었어요!'
   },
   ja: {
-    title: 'みんなの農場', sub: 'ひとつの畑をみんなで育てよう', name: '名前', color: '服の色', enter: '農場に入る', entering: '農場の状態を受け取り中…', netFail: '接続できませんでした。ネットを確認してもう一度押してください。',
+    title: 'みんなの農場', sub: 'ひとつの畑をみんなで育てよう', name: '名前', color: '服の色', hair: '髪型を変える', enter: '農場に入る', entering: '農場の状態を受け取り中…', netFail: '接続できませんでした。ネットを確認してもう一度押してください。',
     oneRoom: '招待コードはありません。このアドレスに来た人はみんな同じ農場で会えます。', guest: '農夫', offline: '接続が切れました。再接続中…', online: '{n}人',
     radish: 'カブ', bean: '豆', potato: 'ジャガイモ', tomato: 'トマト', corn: 'トウモロコシ', berry: 'イチゴ', pumpkin: 'カボチャ', melon: 'スイカ', grape: 'ブドウ', gold: '黄金メロン', egg: 'たまご',
     compost: '堆肥', quick: '速効肥料', super: '高級肥料', compostD: '地力 +30', quickD: '残りの成長時間を30%短縮', superD: '地力 +50、成長時間を45%短縮',
@@ -669,7 +671,7 @@ class Farm {
       case 'pos': {
         let p = this.peers.get(m.from); const isNew = !p || p.x == null; if (!p) { if (this.peers.size > 40) return; p = { sid: m.from }; this.peers.set(m.from, p); }
         const f = (v, a, b) => typeof v === 'number' && isFinite(v) ? cl(v, a, b) : a;
-        Object.assign(p, { at: Date.now(), ready: !!m.rd, since: f(m.si, 0, 1e13), rev: f(m.rev, 0, 1e13), pid: String(m.pid || '').slice(0, 16), name: String(m.name || '').slice(0, 10), color: /^#[0-9a-f]{6}$/i.test(m.color) ? m.color : '#2a6ff0', tx: f(m.x, 0, 99), ty: f(m.y, 0, 99), d: f(m.d, 0, 3) | 0, mv: !!m.mv });
+        Object.assign(p, { at: Date.now(), ready: !!m.rd, since: f(m.si, 0, 1e13), rev: f(m.rev, 0, 1e13), pid: String(m.pid || '').slice(0, 16), name: String(m.name || '').slice(0, 10), color: /^#[0-9a-f]{6}$/i.test(m.color) ? m.color : '#2a6ff0', tx: f(m.x, 0, 99), ty: f(m.y, 0, 99), d: f(m.d, 0, 3) | 0, look: f(m.l, 0, 23) | 0, mv: !!m.mv });
         if (isNew) { p.x = p.tx; p.y = p.ty; this.hook('joined', p); }
         const w = m.w; if (w && typeof w === 'object' && typeof w.a === 'string') { if (!p.work || p.work.id !== w.id) p.work = { id: String(w.id), a: w.a, i: f(w.i, 0, PLOTS * PN - 1) | 0, dur: f(w.dur, 0.1, 60), k: String(w.k || ''), rev: !!w.rev, el: f(w.el, 0, 60), t0: performance.now() - f(w.el, 0, 60) * 1000 }; } else p.work = null;
         if (m.from === this.host) this.clock(m.ts); return;
@@ -771,58 +773,82 @@ function soilSprite(s, wet, fert, v) {               // s: 0 갈지 않음, 1 �
 }
 
 /* ---------- 농부: 원점 = 발 사이. 옆모습은 오른쪽을 보고 그린 뒤 뒤집어요 ---------- */
-// f: { d:0아래 1위 2왼쪽 3오른쪽, mv, color, act, p:진행 0~1, el:지난 초, lv:도구 단계, k:대상 }
+// f: { d:0아래 1위 2왼쪽 3오른쪽, mv, color, act, p:진행 0~1, el:지난 초, lv:도구 단계, k:대상, look:머리 모양 번호, tired }
+const HAIR = ['#6b4226', '#3b2a2a', '#c97b3d', '#8a4a34', '#e0ad55', '#57406b'], LOOKS = 24;
+const lookOf = pid => { let h = 7; for (const c of String(pid)) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; return Math.floor(hash(h) * LOOKS); };
 function drawFarmer(g, f, tm) {
-  const act = f.act, side = act ? act !== 'cook' && act !== 'eat' : f.d > 1, skin = '#ffd3a8', skinD = '#eeb685', cloth = f.color, dark = shade(cloth, -0.25);
-  const step = f.mv ? Math.sin(tm * 11) : 0, bob = f.mv ? Math.abs(Math.cos(tm * 11)) * 1.6 : Math.sin(tm * 2.4) * 0.5;
-  disc(g, 0, 0, 12, 'rgba(30,20,10,.26)', 4.4);
-  g.save(); if (side && f.d === 2) g.scale(-1, 1);
-  let lean = 0, sq = 0, a1 = 0, a2 = 0;              // 몸 기울기, 웅크림, 앞팔·뒷팔 각도(0 = 아래, + = 앞으로)
-  if (f.mv) { a1 = step * 0.7; a2 = -step * 0.7; }
-  let hoe = 0;
-  if (act === 'till') { const u = f.el / 0.65 % 1; hoe = u < 0.5 ? lerp(0.95, 2.75, 1 - Math.pow(1 - u / 0.5, 2)) : u < 0.68 ? lerp(2.75, 0.72, Math.pow((u - 0.5) / 0.18, 2)) : 0.72 + Math.sin((u - 0.68) * 30) * 0.05; a1 = hoe; a2 = hoe - 0.25; lean = u < 0.5 ? lerp(0.16, -0.12, u * 2) : 0.24; }
-  if (act === 'sow') { const u = f.el / 0.34 % 1; a1 = u < 0.35 ? lerp(1.7, 0.15, u / 0.35) : lerp(0.15, 1.7, (u - 0.35) / 0.65); a2 = 0.5; lean = 0.1; }
+  const act = f.act, side = act ? act !== 'cook' && act !== 'eat' : f.d > 1, up = f.d === 1 && !act, skin = '#ffe0c2', skinD = '#f6c9a3', cloth = f.color, dark = shade(cloth, -0.2), OUT = '#6a4430', jean = '#6f8fd0';
+  const look = f.look || 0, hair = HAIR[look % 6], hairD = shade(hair, -0.18), style = (look / 6 | 0) % 4;         // 0 짧은 머리, 1 단발, 2 양 갈래, 3 묶은 머리
+  const step = f.mv ? Math.sin(tm * 12) : 0, bob = f.mv ? Math.abs(Math.cos(tm * 12)) * 2.4 : 0, breathe = f.mv || act ? 0 : Math.sin(tm * 2.6) * 0.022;
+  const ink = (w, c) => { g.strokeStyle = c || OUT; g.lineWidth = w || 1.3; g.lineJoin = g.lineCap = 'round'; g.stroke(); };
+  const blob = (x, y, rx, ry, c, rot) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, rot || 0, 0, TAU); g.fill(); ink(); };
+  const limb = (x0, y0, x1, y1, w, c) => { line(g, x0, y0, x1, y1, w + 2.4, OUT); line(g, x0, y0, x1, y1, w, c); };
+  disc(g, 0, 0, 12, 'rgba(30,20,10,.24)', 4.4);
+  g.save(); g.scale(side && f.d === 2 ? -1.15 : 1.15, 1.15);
+  let lean = 0, sq = 0, a1 = 0.25, a2 = 0.1, hoe = 0;                                                             // 몸 기울기, 웅크림, 앞팔·뒷팔 각도(0 = 아래, + = 앞으로)
+  if (f.mv) { a1 = step * 0.8; a2 = -step * 0.8; }
+  if (act === 'till') { const u = f.el / 0.65 % 1; hoe = u < 0.5 ? lerp(0.95, 2.75, 1 - Math.pow(1 - u / 0.5, 2)) : u < 0.68 ? lerp(2.75, 0.72, Math.pow((u - 0.5) / 0.18, 2)) : 0.72 + Math.sin((u - 0.68) * 30) * 0.05; a1 = hoe; a2 = hoe - 0.25; lean = u < 0.5 ? lerp(0.12, -0.12, u * 2) : 0.18; sq = u < 0.5 ? 0 : 1.5; }
+  if (act === 'sow') { const u = f.el / 0.34 % 1; a1 = u < 0.35 ? lerp(1.7, 0.15, u / 0.35) : lerp(0.15, 1.7, (u - 0.35) / 0.65); a2 = 0.5; lean = 0.08; }
   const pour = act === 'water' ? cl(Math.min(f.p / 0.15, (1 - f.p) / 0.12), 0, 1) : 0;
-  if (act === 'water') { a1 = 1.15 + Math.sin(f.el * 9) * 0.05; a2 = 0.95; lean = 0.08 + pour * 0.08; }
-  if (act === 'harvest') { const pull = cl((f.p - 0.72) / 0.28, 0, 1); sq = lerp(5, 0, pull); lean = lerp(0.55, -0.05, pull); a1 = lerp(1.25, 2.5, pull) + (pull ? 0 : Math.sin(f.el * 22) * 0.13); a2 = a1 - 0.2; }
-  if (act === 'fert') { a1 = 1.35 + Math.sin(f.el * 20) * 0.09; a2 = 1.1; lean = 0.12; }
-  if (act === 'eat') { a1 = a2 = 2.1 + Math.sin(f.el * 14) * 0.08; }
-  // 다리
-  const legY = -9 + sq * 0.6; for (const s of [-1, 1]) { const o = side ? step * s * 5 : 0, ly = side ? 0 : Math.max(0, step * s) * -3; line(g, side ? s * 1.5 : s * 4, legY - 2, (side ? s * 1.5 + o : s * 4), -3 + ly, 5.4, '#4a5f8c'); rr(g, (side ? s * 1.5 + o - 3 : s * 4 - 3.5), -4 + ly, side ? 8.5 : 7, 4.6, 2.2, '#6b4226'); }
-  g.translate(0, legY + 1 - bob); g.rotate(lean);
-  const sh = -13, arm = (ang, back) => { const len = 12.5, x = side ? (back ? 1.5 : -0.5) : 0, hx = x + Math.sin(ang) * len, hy = sh + Math.cos(ang) * len; line(g, x, sh, x + Math.sin(ang) * len * 0.55, sh + Math.cos(ang) * len * 0.55, 5.2, back ? dark : cloth); line(g, x + Math.sin(ang) * len * 0.5, sh + Math.cos(ang) * len * 0.5, hx, hy, 4, back ? skinD : skin); disc(g, hx, hy, 2.7, back ? skinD : skin); return [hx, hy]; };
+  if (act === 'water') { a1 = 1.65 + Math.sin(f.el * 9) * 0.05; a2 = 1.35; lean = 0.05 + pour * 0.07; }
+  const pull = act === 'harvest' ? cl((f.p - 0.72) / 0.28, 0, 1) : 0;
+  if (act === 'harvest') { sq = lerp(3, 0, pull); lean = lerp(0.38, -0.06, pull); a1 = lerp(1.2, 2.7, pull) + (pull ? 0 : Math.sin(f.el * 22) * 0.14); a2 = a1 - 0.2; bobUp(); }
+  if (act === 'fert') { a1 = 1.4 + Math.sin(f.el * 20) * 0.09; a2 = 1.1; lean = 0.08; }
+  function bobUp() { if (pull > 0) sq = -Math.sin(pull * Math.PI) * 4; }                                           // 뽑으면서 폴짝
+  const hip = -6 + Math.max(0, sq), jump = bob + Math.max(0, -sq);
+  // 다리와 장화
+  for (const q of [-1, 1]) { const o = side ? step * q * 4.6 : 0, lift = side ? Math.max(0, step * q) * 1.6 : Math.max(0, step * q) * 3.4, x = q * (side ? 2.6 : 3.8); limb(x, hip - 1, x + o, -4 - lift - Math.max(0, -sq), 5, jean); g.fillStyle = '#b5653a'; g.beginPath(); g.roundRect(x + o - (side ? 3.4 : 4), -5.6 - lift - Math.max(0, -sq), side ? 8.6 : 8, 6, 2.8); g.fill(); ink(); }
+  g.translate(0, hip - jump); g.rotate(lean); g.scale(1 - breathe, 1 + breathe);
+  const sh = -8.5, arm = (ang, back) => { const len = 9.4, x = back ? 3 : -0.5, hx = x + Math.sin(ang) * len, hy = sh + Math.cos(ang) * len; limb(x, sh, lerp(x, hx, 0.62), lerp(sh, hy, 0.62), 5, back ? dark : cloth); blob(hx, hy, 3.1, 3.1, back ? skinD : skin); return [hx, hy]; };
+  const body = () => { g.fillStyle = cloth; g.beginPath(); g.moveTo(-5.6, -12); g.quadraticCurveTo(-9, -4, -7.6, 0.5); g.quadraticCurveTo(0, 3.4, 7.6, 0.5); g.quadraticCurveTo(9, -4, 5.6, -12); g.closePath(); g.fill(); g.save(); g.clip(); g.fillStyle = jean; g.fillRect(-10, -4.4, 20, 10); if (!up) { const x = side ? 1.6 : 0; rr(g, x - 4.4, -8.8, 8.8, 7, 2, jean); rr(g, x - 2.2, -6.6, 4.4, 3.4, 1.3, shade(jean, 0.3)); } for (const q of [-1, 1]) line(g, q * 4 + (side ? 1.2 : 0), -13, q * 3.6 + (side ? 1.2 : 0), -6, 2.2, jean); g.restore(); g.beginPath(); g.moveTo(-5.6, -12); g.quadraticCurveTo(-9, -4, -7.6, 0.5); g.quadraticCurveTo(0, 3.4, 7.6, 0.5); g.quadraticCurveTo(9, -4, 5.6, -12); ink(); };
   if (side) {
-    arm(a2, true);
-    rr(g, -6, -17, 12, 18, 5, cloth); rr(g, -6, -8, 12, 9.5, 3, '#4a5f8c'); line(g, 2, -15, 2, -7, 2.6, '#4a5f8c');
-    head(g, true);
-    if (act === 'sow') { rr(g, 0, -8, 8, 8, 3, '#d9b77a'); rr(g, 0, -8, 8, 2.5, 1, '#a87f45'); }
+    arm(a2, true); body(); head();
+    if (act === 'sow') { g.fillStyle = '#e6c78c'; g.beginPath(); g.roundRect(1, -5, 8.5, 8, 3.4); g.fill(); ink(); line(g, 2.4, -3.4, 8, -3.4, 1.4, '#a87f45'); }
     const [hx, hy] = arm(a1);
-    if (act === 'till') { g.save(); g.translate(hx, hy); g.rotate(1.57 - hoe + 0.12); line(g, -13, 0, 24, 0, 2.8, '#a8733f'); g.fillStyle = ['#8d8d94', '#b9c4cf', '#6fd0e8'][f.lv]; pathC(g, [[21, -2], [27, -2], [27, 11], [20, 12]]); g.fill(); g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = 1; g.stroke(); g.restore(); }
-    if (act === 'water') { g.save(); g.translate(hx, hy + 2); g.rotate(pour * 0.62); const c = ['#7fa8b8', '#4f8fd0', '#e0a92c'][f.lv], k = 1 + f.lv * 0.12; g.scale(k, k); g.strokeStyle = shade(c, -0.25); g.lineWidth = 2; g.beginPath(); g.arc(1, 0, 6, Math.PI, 0); g.stroke(); rr(g, -6, -1, 13, 11, 2.4, c); rr(g, -6, 1.5, 13, 2, 0, shade(c, 0.35)); line(g, 6, 7, 15, -1, 3, c); line(g, 13.5, -4, 17.5, 1, 2.6, shade(c, -0.25)); g.restore(); }
+    if (act === 'till') { g.save(); g.translate(hx, hy); g.rotate(1.57 - hoe + 0.12); line(g, -11, 0, 23, 0, 4.6, OUT); line(g, -11, 0, 23, 0, 2.6, '#cf9455'); g.fillStyle = ['#a4a8b2', '#c6d3df', '#7fe0f2'][f.lv]; g.beginPath(); g.roundRect(20, -2.6, 7.4, 14.5, 2.4); g.fill(); ink(); g.restore(); blob(hx, hy, 3.1, 3.1, skin); }
+    if (act === 'water') { g.save(); g.translate(hx, hy + 2); g.rotate(pour * 0.42); const c = ['#8cc3d6', '#5c9fe6', '#f2bd3d'][f.lv], k = 1 + f.lv * 0.12; g.scale(k, k); g.beginPath(); g.arc(1, 0, 6, Math.PI, 0); ink(3.4); g.beginPath(); g.arc(1, 0, 6, Math.PI, 0); ink(1.6, shade(c, -0.1)); limb(6, 7, 14.5, -1, 2.6, c); g.fillStyle = c; g.beginPath(); g.roundRect(-6, -1, 13, 11.5, 3.6); g.fill(); ink(); rr(g, -4, 1.4, 3, 6, 1.5, 'rgba(255,255,255,.55)'); limb(13.4, -4, 17.2, 1, 2, shade(c, -0.12)); g.restore(); blob(hx, hy, 3.1, 3.1, skin); }
     if (act === 'fert') { g.save(); g.translate(hx, hy); g.rotate(1.9); g.scale(0.8, 0.8); drawFruit(g, f.k || 'compost', 22); g.restore(); }
-    if (act === 'harvest' && f.p > 0.72 && f.k) { g.save(); g.translate(hx + 1, hy - 7); drawFruit(g, f.k, 15); g.restore(); }
+    if (act === 'harvest' && pull > 0 && f.k) { g.save(); g.translate(hx + 1, hy - 8); drawFruit(g, f.k, 17); g.restore(); }
   } else {
-    const up = f.d === 1 && !act; const hand = (s, ang) => { const x = s * 6.5, hy = sh + 11 - Math.max(0, ang) * 5; line(g, x, sh + 1, x + s * 1.6, hy, 4.8, cloth); disc(g, x + s * 1.6, hy + 1, 2.7, skin); };
-    if (act !== 'cook' && act !== 'eat') { hand(-1, a1); hand(1, a2); }
-    rr(g, -7.5, -17, 15, 18, 5.5, cloth); rr(g, -7.5, -8, 15, 9.5, 3, '#4a5f8c'); for (const s of [-1, 1]) line(g, s * 4, -15.5, s * 4, -7, 2.4, '#4a5f8c'); if (!up) rr(g, -3, -6, 6, 4.5, 1, '#3d5079');
-    head(g, false, up);
-    if (act === 'eat') { for (const s of [-1, 1]) line(g, s * 7, sh + 1, s * 2.6, -19 + Math.sin(f.el * 14), 4.4, cloth); g.save(); g.translate(0, -19 + Math.sin(f.el * 14)); if (DISH_EMO[f.k]) { g.font = '13px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#000'; g.fillText(DISH_EMO[f.k], 0, 4); } else drawFruit(g, f.k || 'radish', 13 * (1 - f.p * 0.5)); g.restore(); }
+    if (act !== 'cook' && act !== 'eat') for (const [q, a] of [[-1, a1], [1, a2]]) { const hy = -0.6 - Math.max(0, f.mv ? a : 0) * 4; limb(q * 5.6, sh, q * 8.6, hy - 2, 4.6, cloth); blob(q * 9, hy, 2.9, 2.9, skin); }
+    body(); head();
+    if (act === 'eat') { const y = -13.6 + Math.sin(f.el * 14); for (const q of [-1, 1]) { limb(q * 6, sh, q * 5, -10.5, 4.4, cloth); blob(q * 3.8, y + 1, 2.9, 2.9, skin); } g.save(); g.translate(0, y - 0.5); if (DISH_EMO[f.k]) { g.font = '13px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#000'; g.fillText(DISH_EMO[f.k], 0, 4); } else drawFruit(g, f.k || 'radish', 13 * (1 - f.p * 0.5)); g.restore(); }
     if (act === 'cook') {                             // 프라이팬 뒤집기
-      const u = f.el / 0.9 % 1, tilt = Math.sin(u * TAU) * 0.18, fy = u < 0.55 ? Math.sin(u / 0.55 * Math.PI) * 20 : 0; line(g, -7, sh + 1, -3, -5, 4.6, cloth); line(g, 7, sh + 1, 11, -6, 4.6, cloth); disc(g, 11, -5, 2.7, skin);
-      g.save(); g.translate(14, -4); g.rotate(tilt); line(g, -3, 0, 6, 0, 2.6, '#5b4636'); g.fillStyle = '#3b3d44'; g.beginPath(); g.ellipse(15, 0, 10, 4, 0, 0, TAU); g.fill(); g.fillStyle = '#5a5d66'; g.beginPath(); g.ellipse(15, -1, 8.4, 2.8, 0, 0, TAU); g.fill(); g.restore();
-      const it = Object.keys((DISHES[f.k] || DISHES.stew).need); it.forEach((q, i) => { g.save(); g.translate(26 + i * 6, -8 - fy - i * 2); g.rotate(u * TAU); drawFruit(g, q, 9); g.restore(); });
+      const u = f.el / 0.9 % 1, tilt = Math.sin(u * TAU) * 0.18, fy = u < 0.55 ? Math.sin(u / 0.55 * Math.PI) * 20 : 0; limb(-6, sh, -8.6, -3, 4.4, cloth); blob(-8.8, -1.6, 2.9, 2.9, skin); limb(6, sh, 9.6, -4, 4.4, cloth);
+      g.save(); g.translate(13, -3); g.rotate(tilt); limb(-3, 0, 6, 0, 2.4, '#8a6a4c'); blob(15, 0, 10.4, 4.4, '#3f424b'); disc(g, 15, -1, 8.4, '#666a75', 2.8); g.restore(); blob(10.6, -3, 2.9, 2.9, skin);
+      const it = Object.keys((DISHES[f.k] || DISHES.stew).need); it.forEach((q, i) => { g.save(); g.translate(25 + i * 6, -7 - fy - i * 2); g.rotate(u * TAU); drawFruit(g, q, 10); g.restore(); });
     }
   }
   g.restore();
-  function head(g, sd, back) {
-    const y = -24; g.fillStyle = '#5a3a22'; g.beginPath(); g.ellipse(sd ? -1.5 : 0, y - 1, 8.4, 8.4, 0, 0, TAU); g.fill();
-    if (!back) { disc(g, sd ? 1.5 : 0, y + 1, 7.4, skin, 7); if (sd) { disc(g, 4.6, y + 1, 1.25, INK, 1.7); disc(g, 8.4, y + 2.6, 1.5, skin); disc(g, 3, y + 4, 1.7, 'rgba(240,120,100,.4)', 1.1); } else for (const s of [-1, 1]) { disc(g, s * 2.9, y + 1, 1.25, INK, act === 'eat' ? 0.6 : 1.7); disc(g, s * 5, y + 4, 1.6, 'rgba(240,120,100,.4)', 1.1); } }
-    if (act === 'cook') { rr(g, -7, y - 11, 14, 7, 2, '#fff'); disc(g, -5, y - 12, 4.6, '#fff'); disc(g, 5, y - 12, 4.6, '#fff'); disc(g, 0, y - 14, 5.4, '#fff'); return; }
-    disc(g, 0, y - 4.4, 12.6, '#d9a94e', 4.2); disc(g, 0, y - 5, 12, '#efc66d', 3.6); g.fillStyle = '#efc66d'; g.beginPath(); g.moveTo(-7, y - 5); g.quadraticCurveTo(-6, y - 14, 0, y - 14); g.quadraticCurveTo(6, y - 14, 7, y - 5); g.fill(); g.fillStyle = cloth; g.fillRect(-7, y - 7.6, 14, 2.6);
+  function head() {
+    const y = -20, x = side ? 1.4 : 0, sway = Math.sin(tm * (f.mv ? 12 : 2.6)) * (f.mv ? 0.16 : 0.05); g.save(); g.translate(x, y); g.rotate(-lean * 0.55 + (f.mv && !side ? step * 0.05 : 0));
+    // 뒷머리
+    if (style === 2) for (const q of side ? [-1] : [-1, 1]) { g.save(); g.translate(q * (side ? 9 : 11), 2); g.rotate(q * (0.35 + sway)); blob(q * 1.5, 6, 4, 7.6, hair); disc(g, 0, -0.6, 2.4, cloth); g.restore(); }
+    if (style === 3 && (side || up)) { g.save(); g.translate(side ? -10 : 0, 1); g.rotate(sway + (side ? 0.35 : 0)); blob(side ? -2 : 0, 7, 4.2, 9, hair); disc(g, side ? -0.5 : 0, -0.5, 2.6, cloth); g.restore(); }
+    if (style === 1) { g.fillStyle = hair; g.beginPath(); g.roundRect(side ? -13 : -13.4, -9, side ? 20 : 26.8, 20, 9); g.fill(); ink(); }
+    // 얼굴: 볼이 통통한 동그라미
+    if (up) blob(0, 0, 12.6, 11.6, hair);
+    else {
+      blob(0, 0, 12.6, 11.4, skin); if (side) { g.save(); g.beginPath(); g.ellipse(0, 0, 12, 10.8, 0, 0, TAU); g.clip(); g.fillStyle = hair; g.beginPath(); g.ellipse(-9.4, -3, 8.6, style === 0 ? 9 : 12, 0.15, 0, TAU); g.fill(); g.restore(); blob(-3.6, 2.2, 1.9, 2.4, skinD); }
+      const e0 = side ? 1.6 : -5, e1 = side ? 9 : 5, happy = act === 'eat' || pull > 0 || act === 'cook', blink = (tm + look * 0.7) % 3.4 < 0.12, ey = 1.6;
+      for (const [q, k] of [[e0, 1], [e1, side ? 0.86 : 1]]) {
+        disc(g, q + (q === e0 ? -2.4 : side ? 0.6 : 2.4), ey + 4.3, 2.5 * k, 'rgba(255,120,120,.42)', 1.6);
+        if (happy) { g.beginPath(); g.arc(q, ey + 1.4, 2.4 * k, Math.PI * 1.1, Math.PI * 1.9); ink(1.6, '#4a2c20'); }
+        else if (f.tired) { g.beginPath(); g.arc(q, ey - 0.8, 2.3 * k, Math.PI * 0.12, Math.PI * 0.88); ink(1.5, '#4a2c20'); } else if (blink) line(g, q - 2 * k, ey + 0.6, q + 2 * k, ey + 0.6, 1.5, '#4a2c20');
+        else { disc(g, q, ey, 2.35 * k, '#43281e', 3.2); disc(g, q, ey + 1.4, 1.5 * k, '#8a5a3c', 1.5); disc(g, q + 0.8 * k, ey - 1.3, 1.05 * k, '#fff', 1.2); disc(g, q - 0.8 * k, ey + 1.5, 0.5, '#fff'); }
+      }
+      const mx = side ? 5.6 : 0, my = ey + 4.6; if (act === 'eat') disc(g, mx, my + 0.6, 1.8, '#a8433c', 1.4 + Math.sin(f.el * 14) * 0.8); else if (pull > 0 || act === 'cook') { g.fillStyle = '#b8483f'; g.beginPath(); g.arc(mx, my - 0.6, 2.2, 0, Math.PI); g.fill(); } else if (act === 'till' || act === 'harvest') { g.beginPath(); g.arc(mx, my, 1, 0, TAU); ink(1.1, '#8a4a3c'); } else { g.beginPath(); g.arc(mx, my - 1.1, 1.7, f.tired ? Math.PI * 1.15 : Math.PI * 0.15, f.tired ? Math.PI * 1.85 : Math.PI * 0.85); ink(1.2, '#8a4a3c'); }
+      if (f.tired || act === 'till') { g.fillStyle = '#8fd3ff'; const q = (tm * 0.8) % 1, a = side ? 15 : 13, b = -4 + q * 6; g.globalAlpha = 1 - q * 0.7; g.beginPath(); g.moveTo(a, b - 3); g.quadraticCurveTo(a + 2.6, b + 1, a, b + 1.6); g.quadraticCurveTo(a - 2.6, b + 1, a, b - 3); g.fill(); g.globalAlpha = 1; }
+      // 앞머리
+      g.save(); g.beginPath(); g.ellipse(0, 0, 12.6, 11.4, 0, 0, TAU); g.clip(); g.fillStyle = hair; g.beginPath(); g.moveTo(-14, 2); if (side) { g.quadraticCurveTo(-4, -2, -2, -3.4); g.quadraticCurveTo(1, -0.8, 3.6, -3.4); g.quadraticCurveTo(7, -1.2, 9, -3.6); g.lineTo(14, -2); } else { g.quadraticCurveTo(-10.6, 0, -9, -3); g.quadraticCurveTo(-5, -0.6, -2.6, -3.8); g.quadraticCurveTo(1, -0.8, 3.6, -3.8); g.quadraticCurveTo(7, -0.8, 9, -3); g.quadraticCurveTo(10.6, 0, 14, 2); } g.lineTo(14, -14); g.lineTo(-14, -14); g.fill(); g.restore();
+    }
+    if (act === 'cook') { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-8, -6); g.lineTo(-8.6, -11); g.bezierCurveTo(-16, -14, -11, -23, -5, -20); g.bezierCurveTo(-2, -26, 5, -25, 6, -20); g.bezierCurveTo(13, -22, 15, -13, 8.6, -11); g.lineTo(8, -6); g.quadraticCurveTo(0, -3.6, -8, -6); g.fill(); ink(); line(g, -8, -10.4, 8, -10.4, 1.2, '#d9d3cc'); g.restore(); return; }
+    // 밀짚모자
+    g.save(); g.translate(0, -6); g.rotate(side ? -0.06 : 0); blob(0, 0, 16.4, 5, '#f3cd76'); disc(g, 0, 1.2, 13, 'rgba(150,95,30,.22)', 2.8); g.fillStyle = '#ffdd8c'; g.beginPath(); g.moveTo(-9.4, 0); g.bezierCurveTo(-9.6, -13.6, 9.6, -13.6, 9.4, 0); g.quadraticCurveTo(0, 3.4, -9.4, 0); g.fill(); ink(); g.save(); g.clip(); g.strokeStyle = cloth; g.lineWidth = 3.6; g.beginPath(); g.moveTo(-11, -2.2); g.quadraticCurveTo(0, 1.6, 11, -2.2); g.stroke(); disc(g, -4, -7.4, 2.6, 'rgba(255,255,255,.55)', 1.6); g.restore(); g.save(); g.translate(side ? -7 : 7.6, -1.6); g.scale(0.9, 0.9); flower(g, 0, 0, 2.3, '#fff'); g.restore(); g.restore(); g.restore();
   }
 }
 // 물줄기가 나오는 곳, 괭이가 닿는 곳 (칸 기준 좌표를 게임에서 써요)
-const SPOUT = { x: 27, y: -19 };
+const SPOUT = { x: 27, z: 11 };
 
 /* ---------- 수레와 경운기 ---------- */
 function drawCart(g, lv, load, dir) {                 // load 0~1 · kinds는 heap에서
@@ -1021,7 +1047,7 @@ function wake() { farm.act({ a: 'sleep', on: false }); me.work = null; ui.asleep
 let posAt = 0, posSig = '';
 function sendPos(force) {
   if (!farm || !farm.net.alive) return; const n = performance.now(), sig = me.x.toFixed(2) + me.y.toFixed(2) + me.d + me.mv + (me.work ? me.work.id : ''); if (!force && n - posAt < (sig !== posSig ? 220 : 2000)) return; posAt = n; posSig = sig; const w = me.work;
-  farm.net.send({ t: 'pos', pid: me.pid, name: me.name, color: me.color, x: +me.x.toFixed(2), y: +me.y.toFixed(2), d: me.d, mv: me.mv, rd: farm.ready, si: farm.since, rev: farm.S ? farm.S.rev : 0, ts: farm.now(), w: w ? { id: w.id, a: w.a, i: w.i, dur: w.dur, k: w.k, el: +((n - w.t0) / 1000).toFixed(2) } : null });
+  farm.net.send({ t: 'pos', pid: me.pid, name: me.name, color: me.color, l: me.look, x: +me.x.toFixed(2), y: +me.y.toFixed(2), d: me.d, mv: me.mv, rd: farm.ready, si: farm.since, rev: farm.S ? farm.S.rev : 0, ts: farm.now(), w: w ? { id: w.id, a: w.a, i: w.i, dur: w.dur, k: w.k, el: +((n - w.t0) / 1000).toFixed(2) } : null });
 }
 
 /* ---------- 입자 효과 ---------- */
@@ -1034,7 +1060,7 @@ function effects(f, dt) {                             // 동작 박자에 맞춰
   if (ride && (w.a === 'till' || w.a === 'harvest')) { const fx0 = FX, fy = FY; for (let i = 0; i < 2; i++) if (Math.random() < dt * 40) add(w.a === 'till' ? { x: fx0 + R(-20, 20), y: fy + R(-4, 8), vx: R(-60, 60), vz: R(60, 150), g: 420, life: 0.55, s: R(2, 5), c: ['#7a522d', '#9d7145', '#5e3d20'][i] } : { x: fx0 + R(-22, 22), y: fy, vx: R(-50, 50), vz: R(70, 170), g: 330, life: 0.6, s: R(2, 4), c: ['#6cc255', '#e6c84a'][i], k: 'leaf' }); if (beat(0.12, 0)) { SFX.motor(vol); add({ x: fx0, y: fy - 30, vz: 34, vx: R(-6, 6), life: 0.8, s: 5, c: 'rgba(120,120,125,.45)', k: 'puff' }); } return; }
   if (w.a === 'till' && beat(0.65, 0.44)) { SFX.till(vol); for (let i = 0; i < 13; i++) add({ x: X + R(-8, 8), y: Y + R(-4, 4), vx: R(-70, 70) + dir * 12, vy: R(-12, 14), vz: R(70, 190), g: 480, life: 0.6, s: R(2, 5.4), c: ['#7a522d', '#9d7145', '#5e3d20', '#b58a58'][i % 4] }); for (let i = 0; i < 4; i++) add({ x: X + R(-12, 12), y: Y, vx: R(-24, 24), vz: R(8, 26), life: 0.7, s: R(6, 10), c: 'rgba(190,155,110,.4)', k: 'puff' }); }
   if (w.a === 'sow' && beat(0.34, 0.2)) { SFX.sow(vol); for (let i = 0; i < 6; i++) add({ x: FX + dir * 14, y: Y + R(-13, 9), z: 24, vx: dir * R(15, 85), vz: R(20, 70), g: 420, life: 0.55, s: 2.3, c: ['#f0dca6', '#d9b06a', '#fff1c4'][i % 3], land: 1 }); }
-  if (w.a === 'water' && p > 0.14 && p < 0.9) { if (beat(0.16, 0)) SFX.water(vol); fx.acc = (fx.acc || 0) + dt * 95; while (fx.acc > 1) { fx.acc--; const lv = V ? V.up.can : 0; add({ k: 'drop', x: FX + dir * (SPOUT.x + lv * 2), y: FY + 1 + R(-3, 3), z: 21, vx: dir * R(8, 60) + (lv ? R(-70, 60) : 0), vy: lv > 1 ? R(-75, 65) : R(-14, 8), vz: R(10, 48), g: 420, life: 0.6, s: 2, c: ['#8fd3ff', '#5fb4f2', '#cdeeff'][fx.acc * 10 % 3 | 0], land: 2 }); } }
+  if (w.a === 'water' && p > 0.14 && p < 0.9) { if (beat(0.16, 0)) SFX.water(vol); fx.acc = (fx.acc || 0) + dt * 95; while (fx.acc > 1) { fx.acc--; const lv = V ? V.up.can : 0; add({ k: 'drop', x: FX + dir * (SPOUT.x + lv * 2), y: FY + 1 + R(-3, 3), z: SPOUT.z, vx: dir * R(8, 60) + (lv ? R(-70, 60) : 0), vy: lv > 1 ? R(-75, 65) : R(-14, 8), vz: R(10, 48), g: 420, life: 0.6, s: 2, c: ['#8fd3ff', '#5fb4f2', '#cdeeff'][fx.acc * 10 % 3 | 0], land: 2 }); } }
   if (w.a === 'harvest') { if (p < 0.72 && beat(0.28, 0.1)) { SFX.tug(vol); for (let i = 0; i < 4; i++) add({ k: 'leaf', x: X + R(-12, 12), y: Y - 6, z: 10, vx: R(-45, 45), vz: R(40, 110), g: 260, life: 0.7, s: R(3, 5), c: ['#6cc255', '#4aa63f'][i % 2] }); } if (prev / w.dur < 0.74 && p >= 0.74) { SFX.pop(vol * 0.7); for (let i = 0; i < 9; i++) add({ x: X + R(-8, 8), y: Y, vx: R(-70, 70), vz: R(60, 150), g: 450, life: 0.5, s: R(2, 4), c: ['#7a522d', '#9d7145'][i % 2] }); } }
   if (w.a === 'fert' && Math.random() < dt * 60) add({ x: FX + dir * 22, y: Y + R(-8, 8), z: 18, vx: dir * R(0, 50), vz: 10, g: 260, life: 0.7, s: R(2, 3.6), c: { compost: '#6b4526', quick: '#4fa7ee', super: '#d970e6' }[w.k] || '#6b4526', land: 3 });
   if (w.a === 'cook') { if (beat(0.3, 0)) SFX.sizzle(vol); if (Math.random() < dt * 14) add({ k: 'puff', x: FX + 29 + R(-6, 6), y: FY, z: 16, vz: R(26, 46), vx: R(-6, 6), life: 1, s: R(4, 7), c: 'rgba(255,255,255,.5)' }); if (Math.random() < dt * 24) add({ x: FX + 29 + R(-8, 8), y: FY + 2, z: 0, vz: R(20, 50), life: 0.3, s: R(2, 4), c: ['#ff8a2a', '#ffd34a'][Math.random() * 2 | 0] }); }
@@ -1129,11 +1155,11 @@ function render(dt) {
     put(f.cx, f.cy, () => at(f.cx, f.cy, () => { g.transform(1, (f.cs || 0) * SLOPE, 0, 1, 0, 0); drawCart(g, V.up.cart, { n, f: n / CART_CAP[V.up.cart], k: Object.keys(bag) }, f.cd); }));
     put(f.x, f.y, () => {
       g.save(); g.translate(X, Y); const lv = w && (w.a === 'till' ? V.up.hoe : w.a === 'water' ? V.up.can : 0);
-      if (ride) { const front = f.d === 0, sit = () => { g.save(); g.translate(f.d === 2 ? 9 : f.d === 3 ? -9 : 0, -16); g.scale(0.86, 0.86); drawFarmer(g, { d: f.d, color: f.color, mv: false }, tNow); g.restore(); }; if (f.d > 1) g.transform(1, (f.ax || 1) * SLOPE, 0, 1, 0, 0); if (front) sit(); drawTractor(g, V.up.tractor, f.d, tNow, f.mv || !!w); if (!front) sit(); if (f.d === 1) drawTractorBack(g); }
-      else drawFarmer(g, { d: f.d, mv: f.mv, color: f.color, act: w && w.a, p, el, k: w && w.k, lv: lv || 0 }, tNow);
+      if (ride) { const front = f.d === 0, sit = () => { g.save(); g.translate(f.d === 2 ? 9 : f.d === 3 ? -9 : 0, -15); g.scale(0.84, 0.84); drawFarmer(g, { d: f.d, color: f.color, mv: false, look: f.look }, tNow); g.restore(); }; if (f.d > 1) g.transform(1, (f.ax || 1) * SLOPE, 0, 1, 0, 0); if (front) sit(); drawTractor(g, V.up.tractor, f.d, tNow, f.mv || !!w); if (!front) sit(); if (f.d === 1) drawTractorBack(g); }
+      else drawFarmer(g, { d: f.d, mv: f.mv, color: f.color, act: w && w.a, p, el, k: w && w.k, lv: lv || 0, look: f.look, tired: V.pl[f.pid] && fatigue(V, f.pid, now) > 85 }, tNow);
       g.restore();
     });
-    bub.push(() => { const top = Y - (ride ? 62 : 52); g.font = '13px ' + FONT; g.textAlign = 'center'; g.lineWidth = 3.5; g.strokeStyle = 'rgba(255,255,255,.9)'; g.strokeText(f.name, X, Y + 17); g.fillStyle = f === me ? '#c23a1e' : INK; g.fillText(f.name, X, Y + 17); if (w && p < 1) { rr(g, X - 19, top - 7, 38, 7, 3.5, 'rgba(40,25,12,.75)'); rr(g, X - 17.5, top - 5.5, 35 * p, 4, 2, '#ffe14a'); } const s = bubbles.get(f.sid); if (s && s.t > performance.now()) { g.font = '14px ' + FONT; const q = Math.min(230, g.measureText(s.x).width + 20); rr(g, X - q / 2, top - 40, q, 27, 11, '#fff'); pathC(g, [[X - 5, top - 14], [X + 5, top - 14], [X, top - 6]]); g.fill(); g.fillStyle = INK; g.fillText(s.x, X, top - 21, 210); } });
+    bub.push(() => { const top = Y - (ride ? 72 : 60); g.font = '13px ' + FONT; g.textAlign = 'center'; g.lineWidth = 3.5; g.strokeStyle = 'rgba(255,255,255,.9)'; g.strokeText(f.name, X, Y + 17); g.fillStyle = f === me ? '#c23a1e' : INK; g.fillText(f.name, X, Y + 17); if (w && p < 1) { rr(g, X - 19, top - 7, 38, 7, 3.5, 'rgba(40,25,12,.75)'); rr(g, X - 17.5, top - 5.5, 35 * p, 4, 2, '#ffe14a'); } const s = bubbles.get(f.sid); if (s && s.t > performance.now()) { g.font = '14px ' + FONT; const q = Math.min(230, g.measureText(s.x).width + 20); rr(g, X - q / 2, top - 40, q, 27, 11, '#fff'); pathC(g, [[X - 5, top - 14], [X + 5, top - 14], [X, top - 6]]); g.fill(); g.fillStyle = INK; g.fillText(s.x, X, top - 21, 210); } });
   }
   items.sort((a, b) => a[0] - b[0]); for (const i of items) i[1](); for (const p of parts) if (p.k !== 'text') drawPart(g, p);
   if (night > 0) { g.fillStyle = `rgba(18,24,78,${0.5 * night})`; g.fillRect(x0 - 5, y0 - 5, hw * 2 + 10, hh * 2 + 10); g.globalCompositeOperation = 'lighter'; const glow = (wx, wy, up, r, a) => { const x = isoX(wx, wy), y = isoY(wx, wy) - up; if (!see(x, y, r, r) || y + r < y0) return; const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(255,196,90,${a * night})`); q.addColorStop(1, 'rgba(255,170,60,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); }; for (const l of LAMPS) glow(...lampAt(l), 48, 130, 0.5); glow(14, 19, 30, 170, 0.35); glow(5, 5, 30, 170, 0.35); if (V.up.diner) glow(14, 5, 30, 170, 0.35); for (const f of people()) if (f.x != null) glow(f.x, f.y, 20, 95, 0.25); g.globalCompositeOperation = 'source-over'; }
@@ -1267,8 +1293,9 @@ addEventListener('pagehide', () => { if (farm) farm.leave(); });
   const box = $('#swatches'), c = store.get('mp.color', ''); me.color = COLORS.includes(c) ? c : COLORS[Math.random() * COLORS.length | 0];
   const paint = () => box.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', COLORS[i] === me.color)); COLORS.forEach(c => { const b = document.createElement('button'); b.style.background = c; b.setAttribute('aria-label', c); b.onclick = () => { me.color = c; paint(); demo(); }; box.appendChild(b); }); paint();
   $('#inName').value = String(store.get('mp.name', '') || '').slice(0, 10); document.querySelectorAll('.langs button').forEach(b => b.onclick = () => { LANG = b.dataset.lang; store.set('mp.lang', LANG); applyLang(); });
+  me.look = cl(store.get('mf.look', lookOf(me.pid)) | 0, 0, LOOKS - 1); $('#btnHair').onclick = () => { me.look = (me.look + 7) % LOOKS; store.set('mf.look', me.look); };
   $('#btnEnter').onclick = enter; resize(); applyLang(); setInterval(hud, 250); requestAnimationFrame(frame); demo(); setInterval(demo, 60);
-  function demo() { if ($('#lobby').hidden) return; const c = $('#demo'), g = c.getContext('2d'), s = performance.now() / 1000; g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, 320, 96); ['till', 'sow', 'water', 'harvest'].forEach((a, i) => { g.save(); g.translate(18 + i * 78, 84); g.scale(1.25, 1.25); const el = (s + i * 0.4) % 2, st = ['', 0, 1, 3][i]; g.save(); g.translate(28, 2); if (st !== '') g.drawImage(cropSprite(['radish', 'bean', 'tomato', 'corn'][i], st), -22, -42, 44, 46); g.restore(); drawFarmer(g, { d: 3, act: a, p: el / 2, el, color: COLORS[(COLORS.indexOf(me.color) + i) % 8], lv: 0, k: 'corn' }, s); g.restore(); }); }
+  function demo() { if ($('#lobby').hidden) return; const mg = $('#mini').getContext('2d'); mg.setTransform(3.4, 0, 0, 3.4, 100, 178); mg.clearRect(-40, -60, 80, 70); drawFarmer(mg, { d: 0, color: me.color, look: me.look }, performance.now() / 1000); const c = $('#demo'), g = c.getContext('2d'), s = performance.now() / 1000; g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, 320, 96); ['till', 'sow', 'water', 'harvest'].forEach((a, i) => { g.save(); g.translate(18 + i * 78, 84); g.scale(1.15, 1.15); const el = (s + i * 0.4) % 2, st = ['', 0, 1, 3][i]; g.save(); g.translate(28, 2); if (st !== '') g.drawImage(cropSprite(['radish', 'bean', 'tomato', 'corn'][i], st), -22, -42, 44, 46); g.restore(); drawFarmer(g, { d: 3, act: a, p: el / 2, el, color: COLORS[(COLORS.indexOf(me.color) + i) % 8], lv: 0, k: 'corn', look: i ? [0, 9, 14, 22][i] : me.look }, s); g.restore(); }); }
 })();
 if (TEST) window.FARM = { get farm() { return farm; }, get V() { return V; }, me, ui, FN, openPanel, goTo, tapTile, closePanel, get parts() { return parts; } };
 
