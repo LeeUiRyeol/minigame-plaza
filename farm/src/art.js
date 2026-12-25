@@ -159,37 +159,69 @@ function drawTractor(g, lv, d, tm, on) {              // 운전석에 사람이 
   g.restore();
 }
 
-/* ---------- 건물 (원점 = 왼쪽 아래, w×h칸) ---------- */
-function roof(g, x, y, w, h, c, over) { over = over || 8; g.fillStyle = shade(c, -0.22); pathC(g, [[x - over, y + h], [x + w + over, y + h], [x + w - 10, y], [x + 10, y]]); g.fill(); g.save(); g.clip(); for (let r = 0; r < h; r += 11) { g.fillStyle = r / 11 % 2 ? c : shade(c, 0.1); for (let i = -1; i < w / 16 + 2; i++) { g.beginPath(); g.roundRect(x - over + i * 16 + (r / 11 % 2) * 8, y + r - 3, 15, 13, [0, 0, 6, 6]); g.fill(); } } g.restore(); pathC(g, [[x - over, y + h], [x + w + over, y + h], [x + w - 10, y], [x + 10, y]]); g.strokeStyle = 'rgba(50,25,10,.5)'; g.lineWidth = 2; g.stroke(); }
-function windowAt(g, x, y, w, h, lit) { rr(g, x - 3, y - 3, w + 6, h + 6, 3, '#fff6e2'); rr(g, x, y, w, h, 1, lit ? '#ffd76a' : '#9fd4ee'); g.fillStyle = '#fff6e2'; g.fillRect(x + w / 2 - 1, y, 2, h); g.fillRect(x, y + h / 2 - 1, w, 2); }
-function drawBuilding(g, id, W, lv, lit) {
-  if (id === 'house') {
-    const two = lv >= 2, H = two ? 128 : 84, wall = ['#f2dcb4', '#f7e6c4', '#fbeed4'][lv]; rr(g, 12, -H, W - 24, H, 3, wall); g.fillStyle = 'rgba(120,70,30,.16)'; for (let y = -H + 10; y < 0; y += 12) g.fillRect(12, y, W - 24, 1.5); g.fillStyle = '#b98a5a'; g.fillRect(12, -10, W - 24, 10);
-    rr(g, W - 78, -H - 62, 18, 40, 2, '#a65a43'); rr(g, W - 81, -H - 65, 24, 7, 2, '#7f4030'); roof(g, 8, -H - 48, W - 16, 58, ['#c8553d', '#b8433a', '#3f6fae'][lv], 10);
-    windowAt(g, 34, -56, 34, 26, lit); windowAt(g, W - 68, -56, 34, 26, lit); if (two) { windowAt(g, 34, -110, 34, 22, lit); windowAt(g, W - 68, -110, 34, 22, lit); windowAt(g, W / 2 - 17, -110, 34, 22, lit); }
-    rr(g, W / 2 - 19, -52, 38, 52, [16, 16, 0, 0], '#7a4a28'); rr(g, W / 2 - 15, -48, 30, 48, [13, 13, 0, 0], '#a86a3a'); disc(g, W / 2 + 9, -22, 2.4, '#ffd43b'); if (lv > 0) for (const x of [34, W - 68]) { rr(g, x - 4, -27, 42, 8, 2, '#8a5b30'); for (let i = 0; i < 5; i++) flower(g, x + 1 + i * 8, -30, 2.4, ['#ff8fb0', '#ffe14a', '#fff'][i % 3]); }
-  } else if (id === 'shop') {
-    rr(g, 10, -84, W - 20, 84, 3, '#e8cf9c'); roof(g, 6, -132, W - 12, 52, '#4d9a5b'); for (let i = 0; i < 12; i++) { const w = (W - 20) / 12; g.fillStyle = i % 2 ? '#fff8ec' : '#e8593f'; g.beginPath(); g.roundRect(10 + i * w, -84, w, 24, [0, 0, 8, 8]); g.fill(); }
-    rr(g, 24, -34, W - 120, 34, 3, '#a8703c'); rr(g, 20, -38, W - 112, 8, 3, '#c98d50'); ['tomato', 'corn', 'pumpkin', 'grape', 'radish'].forEach((k, i) => { g.save(); g.translate(40 + i * 29, -46); drawFruit(g, k, 20); g.restore(); });
-    const mx = W - 60; disc(g, mx, -36, 13, '#6a4aa0', 16); disc(g, mx, -56, 10, '#ffd3a8'); g.fillStyle = '#f4f4f4'; g.beginPath(); g.ellipse(mx, -49, 7, 5, 0, 0, Math.PI); g.fill(); for (const s of [-1, 1]) disc(g, mx + s * 3.4, -57, 1.3, INK); disc(g, mx, -63, 13, '#3d2a66', 3.4); rr(g, mx - 8, -74, 16, 11, 3, '#3d2a66'); rr(g, W - 88, -24, 62, 24, 2, '#a8703c');
-    rr(g, W / 2 - 34, -116, 68, 22, 5, '#fff6e0'); g.fillStyle = '#e0a01c'; for (const x of [-18, 0, 18]) disc(g, W / 2 + x, -105, 7, '#f2b52c'); for (const x of [-18, 0, 18]) disc(g, W / 2 + x, -105, 4, '#ffdf6b');
-  } else if (id === 'diner') {
-    rr(g, 10, -88, W - 20, 88, 3, '#f7e3d0'); g.fillStyle = '#c0523c'; g.fillRect(10, -30, W - 20, 30); for (let x = 16; x < W - 20; x += 16) { g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(x, -30, 8, 30); } rr(g, 34, -150, 20, 34, 2, '#8c8f98'); roof(g, 6, -134, W - 12, 50, '#e0903a'); windowAt(g, 28, -74, 62, 34, lit); windowAt(g, W - 90, -74, 62, 34, lit); rr(g, W / 2 - 20, -58, 40, 58, 3, '#7a4a28'); rr(g, W / 2 - 14, -52, 28, 28, 3, lit ? '#ffd76a' : '#9fd4ee');
-    disc(g, W / 2, -106, 21, '#fff'); disc(g, W / 2, -106, 14, '#f1ead9'); line(g, W / 2 - 5, -114, W / 2 - 5, -97, 2.6, '#7b8790'); line(g, W / 2 + 5, -114, W / 2 + 5, -97, 2.6, '#7b8790'); disc(g, W / 2 + 5, -112, 3, '#7b8790', 4);
-  } else if (id === 'garage') {
-    rr(g, 10, -92, W - 20, 92, 3, '#cfd6dc'); g.fillStyle = 'rgba(0,0,0,.07)'; for (let x = 18; x < W - 20; x += 14) g.fillRect(x, -92, 3, 92); roof(g, 6, -130, W - 12, 42, '#5b6d80'); rr(g, 34, -76, W - 68, 76, 4, '#3c444d'); for (let i = 0; i < 3; i++) rr(g, 38, -74 + i * 9, W - 76, 7, 1, '#9aa7b3'); rr(g, W / 2 - 26, -112, 52, 18, 4, '#ffd43b'); g.save(); g.translate(W / 2, -97); g.scale(0.36, 0.36); drawTractor(g, 1, 3, 0); g.restore();
-  } else if (id === 'coop') {
-    rr(g, 14, -66, 150, 66, 3, '#d9774f'); g.fillStyle = 'rgba(80,30,10,.16)'; for (let y = -58; y < 0; y += 10) g.fillRect(14, y, 150, 1.6); roof(g, 10, -104, 158, 42, '#f2e4c8'); rr(g, 34, -40, 26, 40, [13, 13, 0, 0], '#4b2a1a'); windowAt(g, 92, -46, 42, 24, lit); line(g, 47, 0, 47, 10, 14, '#a8794a');
-    for (let x = 176; x <= W - 6; x += 18) line(g, x, -4, x, -26, 3.4, '#b98a52'); line(g, 172, -20, W - 6, -20, 2.6, '#cfa066'); line(g, 172, -11, W - 6, -11, 2.6, '#cfa066');
-  }
+/* ---------- 비스듬한 시점: 칸 하나가 화면에서 마름모(80×46)가 돼요 ---------- */
+const HW = 40, HH = 23;
+const isoX = (x, y) => (x - y) * HW, isoY = (x, y) => (x + y) * HH;
+const unIso = (sx, sy) => [(sx / HW + sy / HH) / 2, (sy / HH - sx / HW) / 2];
+const flat = g => g.transform(HW / TS, HH / TS, -HW / TS, HH / TS, 0, 0);            // 바닥에 눕혀 그리기
+const faceS = (g, x, y) => { g.translate(isoX(x, y), isoY(x, y)); g.transform(HW / TS, HH / TS, 0, 1, 0, 0); };    // 왼쪽 아래를 보는 벽 (x 방향)
+const faceE = (g, x, y) => { g.translate(isoX(x, y), isoY(x, y)); g.transform(HW / TS, -HH / TS, 0, 1, 0, 0); };   // 오른쪽 아래를 보는 벽 (y 반대 방향)
+
+/* ---------- 건물 (원점 = 북쪽 모서리, w×h칸) ---------- */
+function isoRoof(g, x0, y0, x1, y1, H, c) {
+  const o = 0.28, a = [x0 - o, y0 - o], b = [x1 + o, y1 + o], m = (y0 + y1) / 2, q = (b[1] - a[1]) / 2, R = q * HH + 9, P = (x, y, z) => [isoX(x, y), isoY(x, y) - z], r0 = P(a[0] + q * 0.7, m, H + R), r1 = P(b[0] - q * 0.7, m, H + R), W = P(a[0], b[1], H - 5), S = P(b[0], b[1], H - 5), E = P(b[0], a[1], H - 5);
+  const face = (p, k) => { pathC(g, p); g.save(); g.clip(); const n = 7, L = (u, v, f) => [lerp(u[0], v[0], f), lerp(u[1], v[1], f)]; for (let i = 0; i < n; i++) { const f = i / n, f2 = (i + 1) / n, A = L(p[0], p[3], f), B = L(p[1], p[2], f), C = L(p[1], p[2], f2), D = L(p[0], p[3], f2); g.fillStyle = shade(c, k + (i % 2 ? 0.07 : 0)); pathC(g, [A, B, C, D]); g.fill(); line(g, A[0], A[1], B[0], B[1], 1.4, 'rgba(50,25,10,.22)'); const m = 14; for (let j = 0; j <= m; j++) { const t0 = (j + (i % 2) / 2) / m, u = L(A, B, t0), v = L(D, C, t0); line(g, u[0], u[1], v[0], v[1], 1, 'rgba(50,25,10,.14)'); } } g.restore(); pathC(g, p); g.strokeStyle = 'rgba(50,25,10,.55)'; g.lineWidth = 2; g.lineJoin = 'round'; g.stroke(); };
+  face([W, S, r1, r0], 0); face([S, E, r1, r1], -0.2); return { r0, r1 };
 }
+function windowAt(g, x, y, w, h, lit) { rr(g, x - 3, y - 3, w + 6, h + 6, 3, '#fff6e2'); rr(g, x, y, w, h, 1, lit ? '#ffd76a' : '#9fd4ee'); g.fillStyle = '#fff6e2'; g.fillRect(x + w / 2 - 1, y, 2, h); g.fillRect(x, y + h / 2 - 1, w, 2); }
+const WALLH = { house: lv => lv >= 2 ? 104 : 64, shop: () => 90, diner: () => 66, garage: () => 70, coop: () => 46 };
+const inset = 0.3;
+function drawBuilding(g, id, w, h, lv, lit) {
+  if (id === 'coop') w = 3.6; const x0 = inset, y0 = inset, x1 = w - inset, y1 = h - inset, H = WALLH[id](lv), LW = (x1 - x0) * TS, RW = (y1 - y0) * TS, wall = { house: ['#f2dcb4', '#f7e6c4', '#fbeed4'][lv], shop: '#e8cf9c', diner: '#f7e3d0', garage: '#cfd6dc', coop: '#d9774f' }[id], P = (x, y, z) => [isoX(x, y), isoY(x, y) - z];
+  g.fillStyle = 'rgba(30,20,10,.2)'; pathC(g, [P(x0 - 0.15, y1 + 0.3, 0), P(x1 + 0.3, y1 + 0.3, 0), P(x1 + 0.3, y0 - 0.1, 0), P(x0, y0, 0)]); g.fill();
+  const base = (W, c) => { g.fillStyle = c; g.fillRect(0, -H, W, H); g.fillStyle = 'rgba(90,50,20,.13)'; if (id === 'garage' || id === 'diner') for (let x = 8; x < W; x += 14) g.fillRect(x, -H, 2, H); else for (let y = -H + 9; y < 0; y += 11) g.fillRect(0, y, W, 1.5); };
+  // 오른쪽 벽
+  g.save(); faceE(g, x1, y1); base(RW, shade(wall, -0.17)); const cx = RW / 2;
+  if (id === 'house') { g.fillStyle = '#94693e'; g.fillRect(0, -9, RW, 9); windowAt(g, cx - 17, -46, 34, 24, lit); if (lv >= 2) windowAt(g, cx - 17, -92, 34, 22, lit); }
+  if (id === 'diner') { g.fillStyle = '#9c4231'; g.fillRect(0, -24, RW, 24); windowAt(g, cx - 28, -56, 56, 26, lit); }
+  if (id === 'shop') { rr(g, cx - 40, -20, 34, 20, 2, '#8f6230'); rr(g, cx - 2, -20, 34, 20, 2, '#a8703c'); rr(g, cx - 22, -39, 34, 20, 2, '#a07038'); }
+  if (id === 'garage' || id === 'coop') windowAt(g, cx - 18, -H + 14, 36, 20, lit); g.restore();
+  // 왼쪽 벽(정면)
+  g.save(); faceS(g, x0, y1); base(LW, wall); const m = LW / 2;
+  if (id === 'house') {
+    g.fillStyle = '#b98a5a'; g.fillRect(0, -9, LW, 9); for (const x of [22, LW - 60]) { windowAt(g, x, -46, 36, 24, lit); if (lv) { rr(g, x - 4, -20, 44, 7, 2, '#8a5b30'); for (let i = 0; i < 5; i++) flower(g, x + 2 + i * 8, -23, 2.4, ['#ff8fb0', '#ffe14a', '#fff'][i % 3]); } } if (lv >= 2) for (const x of [22, m - 17, LW - 60]) windowAt(g, x, -92, 36, 22, lit);
+    rr(g, m - 19, -50, 38, 50, [16, 16, 0, 0], '#7a4a28'); rr(g, m - 15, -46, 30, 46, [13, 13, 0, 0], '#a86a3a'); disc(g, m + 9, -21, 2.4, '#ffd43b');
+  } else if (id === 'shop') {
+    g.fillStyle = '#7d5a34'; g.fillRect(8, -50, LW - 16, 50); const mx = LW - 52; disc(g, mx, -24, 13, '#6a4aa0', 16); disc(g, mx, -39, 9, '#ffd3a8'); g.fillStyle = '#f4f4f4'; g.beginPath(); g.ellipse(mx, -34, 6.5, 5, 0, 0, Math.PI); g.fill(); for (const q of [-1, 1]) disc(g, mx + q * 3.2, -40, 1.3, INK); disc(g, mx, -45, 12, '#3d2a66', 3); rr(g, mx - 7, -53, 14, 9, 3, '#3d2a66');
+    rr(g, 2, -24, LW - 4, 24, 2, '#a8703c'); rr(g, -1, -28, LW + 2, 7, 2, '#c98d50'); ['tomato', 'corn', 'pumpkin', 'grape', 'radish'].forEach((k, i) => { g.save(); g.translate(20 + i * 30, -35); drawFruit(g, k, 19); g.restore(); });
+  } else if (id === 'diner') {
+    g.fillStyle = '#c0523c'; g.fillRect(0, -24, LW, 24); windowAt(g, 16, -56, 62, 26, lit); windowAt(g, LW - 78, -56, 62, 26, lit); rr(g, m - 19, -52, 38, 52, 3, '#7a4a28'); rr(g, m - 13, -47, 26, 24, 3, lit ? '#ffd76a' : '#9fd4ee');
+  } else if (id === 'garage') {
+    rr(g, 26, -60, LW - 52, 60, 3, '#3c444d'); for (let i = 0; i < 2; i++) rr(g, 30, -58 + i * 9, LW - 60, 7, 1, '#9aa7b3');
+  } else { rr(g, m - 14, -36, 28, 36, [13, 13, 0, 0], '#4b2a1a'); windowAt(g, m + 26, -36, 26, 16, lit); }
+  g.restore();
+  if (id === 'house') { const [a, b] = P(x1 - 2.3, y0 + 1.2, H); g.fillStyle = '#a65a43'; g.fillRect(a - 9, b - 74, 18, 50); rr(g, a - 12, b - 78, 24, 7, 2, '#7f4030'); }
+  if (id === 'diner') { const [a, b] = P(x1 - 2.3, y0 + 1.2, H); rr(g, a - 9, b - 74, 18, 50, 2, '#8c8f98'); }
+  const col = { house: ['#c8553d', '#b8433a', '#3f6fae'][lv], shop: '#4d9a5b', diner: '#e0903a', garage: '#5b6d80', coop: '#f2e4c8' }[id], rf = isoRoof(g, x0, y0, x1, y1, H, col), W = P(x0 - 0.28, y1 + 0.28, H - 5), S = P(x1 + 0.28, y1 + 0.28, H - 5), sx = (W[0] + S[0] + rf.r0[0] + rf.r1[0]) / 4, sy = (W[1] + S[1] + rf.r0[1] + rf.r1[1]) / 4;
+  if (id === 'shop') {                                // 줄무늬 차양
+    const n = 12, A = P(x0 - 0.1, y1 + 0.05, H - 6), B = P(x1 + 0.1, y1 + 0.05, H - 6), C = P(x0 - 0.1, y1 + 0.42, H - 18), D = P(x1 + 0.1, y1 + 0.42, H - 18), L = (u, v, f) => [lerp(u[0], v[0], f), lerp(u[1], v[1], f)]; for (let i = 0; i < n; i++) { g.fillStyle = i % 2 ? '#fff8ec' : '#e8593f'; const c0 = L(C, D, i / n), c1 = L(C, D, (i + 1) / n); pathC(g, [L(A, B, i / n), L(A, B, (i + 1) / n), c1, c0]); g.fill(); disc(g, (c0[0] + c1[0]) / 2, (c0[1] + c1[1]) / 2, (c1[0] - c0[0]) / 2, g.fillStyle, 6); }
+    for (const q of [-17, 0, 17]) { disc(g, sx + q, sy + q * 0.57 - 4, 7.5, '#f2b52c'); disc(g, sx + q, sy + q * 0.57 - 4, 4.4, '#ffdf6b'); }
+  }
+  if (id === 'diner') { disc(g, sx, sy, 20, '#fff'); disc(g, sx, sy, 13, '#f1ead9'); for (const q of [-5, 5]) line(g, sx + q, sy - 8, sx + q, sy + 9, 2.6, '#7b8790'); disc(g, sx + 5, sy - 7, 3, '#7b8790', 4); }
+  if (id === 'garage') { g.save(); g.translate(sx, sy); g.transform(1, HH / HW, 0, 1, 0, 0); rr(g, -30, -12, 60, 24, 4, '#ffd43b'); g.translate(3, 9); g.scale(0.5, 0.5); drawTractor(g, 1, 3, 0); g.restore(); }
+  if (id === 'coop') { const F = (x, y) => [isoX(x, y), isoY(x, y)]; const rail = (a, b, n) => { for (const z of [9, 19]) line(g, a[0], a[1] - z, b[0], b[1] - z, 2.6, '#cfa066'); for (let i = 0; i <= n; i++) { const x = lerp(a[0], b[0], i / n), y = lerp(a[1], b[1], i / n); line(g, x, y, x, y - 24, 3.4, '#b98a52'); } }; rail(F(4, 0.4), F(7.7, 0.4), 6); rail(F(7.7, 0.4), F(7.7, 2.7), 4); }
+}
+const coopFront = g => { const F = (x, y) => [isoX(x, y), isoY(x, y)], a = F(3.8, 2.7), b = F(7.7, 2.7); for (const z of [9, 19]) line(g, a[0], a[1] - z, b[0], b[1] - z, 2.6, '#cfa066'); for (let i = 0; i <= 6; i++) { const x = lerp(a[0], b[0], i / 6), y = lerp(a[1], b[1], i / 6); line(g, x, y, x, y - 24, 3.4, '#b98a52'); } };
 function drawHen(g, t, dir, c) { g.save(); g.scale(dir, 1); const pk = Math.sin(t * 3) > 0.55 ? 1 : 0; disc(g, 0, 0, 8, 'rgba(30,20,10,.2)', 2.6); line(g, -1, -4, -2, 0, 1.4, '#e59a2a'); line(g, 2, -4, 2, 0, 1.4, '#e59a2a'); disc(g, 0, -8, 7.4, c, 5.8); leaf(g, -5, -9, 8, -2.4, 3.4, c); disc(g, 6, -14 + pk * 7, 3.8, c); disc(g, 6, -18 + pk * 7, 1.8, '#d8402f', 2.2); g.fillStyle = '#f0a020'; pathC(g, [[9, -15 + pk * 7], [13, -13.5 + pk * 7], [9, -12.4 + pk * 7]]); g.fill(); disc(g, 7, -14.6 + pk * 7, 0.8, INK); leaf(g, -2, -8, 7, 2.9, 2.4, 'rgba(0,0,0,.12)'); g.restore(); }
 function drawTree(g, v) { disc(g, 0, 0, 20, 'rgba(30,40,10,.25)', 6); rr(g, -5, -22, 10, 23, 3, '#8a5b34'); const c = ['#4e9a3f', '#5aa845', '#458f45'][v % 3]; disc(g, -12, -30, 15, shade(c, -0.15)); disc(g, 12, -30, 15, shade(c, -0.15)); disc(g, 0, -44, 18, c); disc(g, 0, -29, 17, c); disc(g, -6, -50, 7, shade(c, 0.2)); if (v % 4 === 1) for (const [x, y] of [[-11, -34], [6, -40], [11, -26], [-3, -26]]) disc(g, x, y, 2.8, '#e8412c'); }
 function drawSprinkler(g, lv, a) { disc(g, 0, 0, 6, 'rgba(20,20,20,.25)', 2.6); line(g, 0, 0, 0, -13, 3, lv > 2 ? '#d9a521' : '#7f8b95'); g.save(); g.translate(0, -14); const x = Math.cos(a) * 8, y = Math.sin(a) * 3; line(g, -x, -y, x, y, 3, lv > 2 ? '#ffd34a' : '#b9c4cf'); disc(g, 0, 0, 2.8, '#d8402f'); g.restore(); }
-function fencePost(g, lv, n) {                       // n: 이어진 방향 비트 1오른쪽 2아래 (원점 = 칸 가운데)
+function fencePost(g, lv, n) {                       // n: 이어진 방향 비트 1 = x 방향(오른쪽 아래), 2 = y 방향(왼쪽 아래)
   const c = ['#b98a52', '#fbf7ee', '#a9a59b'][lv], d = shade(c, -0.25);
-  if (lv === 2) { if (n & 2) { rr(g, -6, -8, 12, TS + 8, 2, d); for (let y = -4; y < TS; y += 12) { disc(g, -1, y, 6, c, 5); disc(g, 2, y + 6, 5, shade(c, 0.18), 4); } } if (n & 1) { rr(g, 0, -8, TS, 16, 2, d); for (let x = 2; x < TS; x += 13) { disc(g, x + 4, -5, 7, c, 5); disc(g, x + 10, 2, 6.5, shade(c, 0.18), 5); } } rr(g, -8, -17, 16, 24, 3, d); rr(g, -8, -18, 16, 8, 3, shade(c, 0.2)); return; }
-  if (n & 2) { line(g, 0, -8, 0, TS - 8, 3, d); line(g, 0, -11, 0, TS - 11, 3, c); }
-  if (n & 1) for (const y of [-14, -5]) { line(g, 0, y + 1, TS, y + 1, 4, d); line(g, 0, y, TS, y, 3, c); if (lv === 1 && y === -5) for (const x of [12, 24, 36]) { rr(g, x - 3, -19, 6, 21, [3, 3, 0, 0], c); } }
-  rr(g, -4, -20, 8, 24, 2, d); rr(g, -4, -21, 7, 23, [3, 3, 1, 1], c);
+  for (const [bit, vx] of [[1, HW], [2, -HW]]) if (n & bit) {
+    if (lv === 2) { g.fillStyle = bit === 1 ? d : shade(c, -0.36); pathC(g, [[0, 5], [vx, HH + 5], [vx, HH - 11], [0, -11]]); g.fill(); for (let i = 0; i < 4; i++) for (const z of [0, 8]) { const f = (i + (z ? 0.5 : 0.1)) / 4; disc(g, vx * f, HH * f - z + 1, 5.6, z ? shade(c, 0.12) : c, 4); } continue; }
+    for (const y of [-13, -4]) { line(g, 0, y + 1.4, vx, HH + y + 1.4, 3.6, d); line(g, 0, y, vx, HH + y, 2.8, c); }
+    if (lv === 1) for (const f of [0.25, 0.5, 0.75]) rr(g, vx * f - 2.6, HH * f - 19, 5.2, 21, [3, 3, 0, 0], c);
+  }
+  if (lv === 2) { rr(g, -8, -17, 16, 23, 3, d); rr(g, -8, -18, 16, 8, 3, shade(c, 0.2)); return; }
+  rr(g, -4, -20, 8, 23, 2, d); rr(g, -4, -21, 7, 22, [3, 3, 1, 1], c);
 }
