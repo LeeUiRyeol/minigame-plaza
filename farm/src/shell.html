@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#7dbb56">
+<title>함께하는 농장</title>
+<meta name="description" content="모두가 하나의 밭을 함께 가꾸는 농사 게임. 설치도 초대 코드도 없이 바로 들어와요. / みんなでひとつの畑を育てる農業ゲーム。">
+<meta property="og:title" content="함께하는 농장 · みんなの農場">
+<meta property="og:description" content="씨앗을 심고 물을 주고 수확해서, 다 함께 하나의 농장을 키워요.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%238ccb62'/%3E%3Cpath d='M10 48q22-10 44 0v8H10z' fill='%237a522d'/%3E%3Cpath d='M32 48V28M32 32q-14 0-14-14 14 0 14 14M32 28q0-14 14-14 0 14-14 14' stroke='%232f8035' stroke-width='3' fill='%234aa63f'/%3E%3C/svg%3E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Kosugi+Maru&family=Zen+Maru+Gothic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--fd:Jua,"Kosugi Maru",system-ui,sans-serif;--fb:"Gowun Dodum","Zen Maru Gothic",system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;--ink:#3a2a1c;--paper:#fff8e8;--muted:#77624c;--sun:#ffd34a;--line:#e6d3ae;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+html[lang=ja]{--fd:"Kosugi Maru",Jua,"Hiragino Maru Gothic ProN",system-ui,sans-serif;--fb:"Zen Maru Gothic","Gowun Dodum","Hiragino Sans",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#7dbb56;color:var(--ink);font:15px/1.5 var(--fb);word-break:keep-all;overflow-wrap:anywhere;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+h1,h2,h3{font-family:var(--fd);font-weight:400;margin:0;line-height:1.2}h3{font-size:18px;margin:16px 0 6px}
+button{font:16px/1.15 var(--fd);color:var(--ink);background:#fff;border:2.5px solid var(--ink);border-radius:13px;min-height:44px;padding:4px 14px;box-shadow:0 3px 0 var(--ink);cursor:pointer;touch-action:manipulation}
+button:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}button:disabled{opacity:.42;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid #2a6ff0;outline-offset:2px}
+.pri{background:var(--sun)}.dng{background:#d8402f;color:#fff}.sm{min-height:40px;padding:3px 10px;font-size:15px}.two{padding:3px 6px;font-size:13px}.big{width:100%;margin:4px 0;font-size:18px;min-height:48px}
+input{font:16px var(--fb);border:2.5px solid var(--ink);border-radius:12px;padding:8px 12px;min-height:44px;width:100%;background:#fff;color:var(--ink);-webkit-user-select:text;user-select:text}
+.card{background:var(--paper);border:3px solid var(--ink);border-radius:18px;box-shadow:0 5px 0 var(--ink)}
+#lobby{position:fixed;inset:0;overflow:auto;display:flex;padding:calc(16px + var(--sat)) 14px calc(16px + var(--sab));background:linear-gradient(#a9dcf2 0 34%,#8ccb62 34%)}
+#lobby .card{margin:auto;width:100%;max-width:400px;padding:18px;display:flex;flex-direction:column;gap:12px}
+#lobby h1{font-size:38px;text-align:center}#lobby p{margin:0;text-align:center;color:var(--muted)}#demo{width:100%;aspect-ratio:320/96;border-radius:12px;background:linear-gradient(#cdeaf6 0 66%,#a9794a 66%)}
+.langs{display:flex;justify-content:center;gap:6px}.langs button{min-height:34px;font-size:14px;padding:0 12px;box-shadow:none;border-width:2px}.langs .on{background:var(--ink);color:#fff}
+label{font-size:14px;color:var(--muted);display:block}#swatches{display:flex;gap:8px;flex-wrap:wrap}#swatches button{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;box-shadow:none}#swatches .on{outline:3px solid var(--ink);outline-offset:2px}
+#hud{position:fixed;left:0;right:0;top:0;padding:calc(8px + var(--sat)) 8px 0;pointer-events:none;display:flex;flex-direction:column;gap:6px;max-width:620px;margin:auto}
+#hud button,#info,#sleep{pointer-events:auto}.top{display:flex;gap:6px;align-items:center}
+.chip{background:var(--paper);border:2.5px solid var(--ink);border-radius:12px;padding:0 10px;min-height:34px;display:flex;align-items:center;font:15px/1 var(--fd);white-space:nowrap}
+.coin:before,#money:before{content:"";display:inline-block;width:.85em;height:.85em;border-radius:50%;background:#ffdf6b;border:.17em solid #e0a01c;margin-right:.28em;vertical-align:-.1em;box-sizing:border-box}
+.sp{flex:1}#bMenu,#bChat{min-height:38px;padding:0 11px}
+.gauges{display:flex;gap:6px}.gauge{position:relative;flex:1;max-width:190px;height:22px;background:var(--paper);border:2.5px solid var(--ink);border-radius:9px;overflow:hidden}.gauge>i{position:absolute;inset:0 auto 0 0;background:#86c96a;transition:width .25s}.gauge>i.warm{background:#f2b04a}.gauge>i.hot{background:#ea6a55}#loadBar{background:#d9b27a}.gauge>span{position:absolute;left:8px;top:0;font:13px/18px var(--fd)}
+#hint,#netBar{align-self:center;background:rgba(58,42,28,.88);color:#fff;border-radius:12px;padding:6px 14px;font:15px/1.35 var(--fd);text-align:center}#netBar{background:#d8402f}
+#info{padding:8px 10px;border-width:2.5px;border-radius:13px;box-shadow:none;font-size:14px}#info>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap}#info em{font-style:normal;font-size:12px;color:#c0341f;flex:1 1 100%;order:9}.soil .bar{flex:1}
+.bar{display:block;height:9px;background:#e8d9ba;border-radius:5px;overflow:hidden}.bar u{display:block;height:100%;background:#4aa63f}.bar.lg{height:16px;border-radius:8px}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:0 8px calc(10px + var(--sab));max-width:620px;margin:auto;display:flex;flex-direction:column;gap:6px;pointer-events:none}#bar>*{pointer-events:auto}
+.tools{display:flex;gap:6px}.tools button{flex:1;height:58px;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;font-size:22px;border-radius:14px}.tools i{font:12px/1.1 var(--fd);margin-top:2px}.tools b{position:absolute;right:4px;top:3px;font:12px/16px var(--fd);background:var(--ink);color:#fff;border-radius:8px;padding:0 5px}.tools .on{background:var(--sun)}
+.float{display:flex;justify-content:center;gap:6px}#chatRow{display:flex;gap:6px}
+#panel{position:fixed;left:0;right:0;bottom:0;max-width:560px;max-height:72%;margin:auto;border-radius:20px 20px 0 0;border-bottom:0;box-shadow:0 -4px 24px rgba(40,25,10,.3);display:flex;flex-direction:column;z-index:5}
+.phead{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 8px 18px}.phead h2{font-size:23px}#pClose{min-height:38px;padding:0 13px}#pBody{overflow:auto;padding:0 14px calc(18px + var(--sab));-webkit-overflow-scrolling:touch}
+.tabs{display:flex;gap:5px;margin-bottom:8px;position:sticky;top:0;background:var(--paper);padding-bottom:4px;z-index:1}.tab{flex:1;padding:0 4px;box-shadow:none;min-height:40px}.tab.on{background:var(--ink);color:#fff}
+.it{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1.5px solid var(--line)}.ico{width:36px;text-align:center;font-size:25px;line-height:1;flex:none}.ic{display:inline-block;vertical-align:middle}.mid{flex:1}.mid b{font:16px/1.25 var(--fd);display:block}.mid em{font-style:normal;font-size:13px;color:var(--muted)}.mid small{font-size:13px;line-height:1.35;color:var(--muted);display:block}.rt{display:flex;gap:4px;flex:none;align-items:center}
+.up{color:#c0341f;font-style:normal}.dn{color:#2a6ff0;font-style:normal}.lack{color:#c0341f}.note{margin:6px 0 8px;font-size:13.5px;color:var(--muted)}.emp{text-align:center;padding:16px 8px;color:var(--muted)}
+.gridb{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:9px;padding-top:4px}.gob{height:72px;font-size:15px;line-height:1.45}.wrapb{display:flex;gap:7px;flex-wrap:wrap}.help{padding-left:22px;margin:4px 0}.help li{margin:5px 0}.who{display:inline-flex;align-items:center;gap:5px;margin-right:12px}.who i{width:13px;height:13px;border-radius:50%;border:2px solid var(--ink)}.eggs{display:flex;align-items:center;justify-content:center;gap:10px;font-size:18px;padding:8px}
+#sleep{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);padding:18px 24px;text-align:center;width:min(300px,86%);z-index:4}#sleep p{margin:4px 0 10px}#sleepTxt{font:22px var(--fd)}
+#toast{position:fixed;left:50%;top:calc(196px + var(--sat));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:13px;padding:9px 16px;font:16px/1.35 var(--fd);z-index:9;max-width:90%;width:max-content;text-align:center;pointer-events:none}#toast.show{animation:pop .22s ease-out}@keyframes pop{from{transform:translate(-50%,10px) scale(.9);opacity:0}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud" hidden>
+  <div class="top"><span class="chip" id="money">0</span><span class="chip" id="clock"></span><span class="sp"></span><button id="bChat" aria-label="chat">💬</button><button id="bMenu" aria-label="menu">☰</button></div>
+  <div class="gauges"><div class="gauge"><i id="fatBar"></i><span id="fatTxt"></span></div><div class="gauge"><i id="loadBar"></i><span id="loadTxt"></span></div><span class="chip" id="online" style="min-height:22px;font-size:13px;padding:0 7px"></span></div>
+  <div id="netBar" data-i18n="offline" hidden></div><div id="hint" hidden></div><div id="info" class="card" hidden></div>
+</div>
+<div id="bar" hidden>
+  <div class="float"><button id="bStop" class="dng sm" data-i18n="stop" hidden></button><button id="bUnride" class="sm" data-i18n="unride" hidden></button></div>
+  <div id="chatRow" hidden><input id="chatIn" maxlength="60" data-i18n-ph="chatPh"><button id="chatSend" data-i18n="send" style="flex:none"></button></div>
+  <div class="tools"><button id="bSeed"></button><button id="bFert"></button><button id="bEat">🍽️<i data-i18n="eat"></i></button><button id="bChain">🔁<i data-i18n="chain"></i></button><button id="bGo">🗺️<i data-i18n="go"></i></button></div>
+</div>
+<div id="panel" class="card" role="dialog" hidden><div class="phead"><h2 id="pTitle"></h2><button id="pClose" data-i18n="close"></button></div><div id="pBody"></div></div>
+<div id="sleep" class="card" hidden><div id="sleepTxt"></div><p data-i18n="sleeping"></p><button id="bWake" class="pri" data-i18n="wake"></button></div>
+<div id="lobby"><div class="card">
+  <div class="langs"><button data-lang="ko">한국어</button><button data-lang="ja">日本語</button></div>
+  <div><h1 data-i18n="title"></h1><p data-i18n="sub"></p></div><canvas id="demo" width="640" height="192"></canvas>
+  <label><span data-i18n="name"></span><input id="inName" maxlength="10" autocomplete="off"></label><div><label data-i18n="color"></label><div id="swatches"></div></div>
+  <button id="btnEnter" class="pri big" data-i18n="enter"></button><p id="lobbyMsg" role="status"></p><p style="font-size:13px" data-i18n="oneRoom"></p>
+</div></div>
+<div id="toast" role="status" hidden></div><input type="file" id="file" accept=".json,application/json" hidden>
+<script>/*MQTT*/</script>
+<script>
+/*JS*/
+</script>
+</body>
+</html>
